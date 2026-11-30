@@ -55,6 +55,20 @@ func PamSettingsDataSourceAttributes(allowedProtocols []string) map[string]dsche
 			Computed:   true,
 			Attributes: TunnelDataSourceAttributes(),
 		},
+		"jit": dschema.SingleNestedAttribute{
+			Computed:            true,
+			Description:         PamSettingsJitDescription,
+			MarkdownDescription: PamSettingsJitMarkdownDescription,
+			Attributes: map[string]dschema.Attribute{
+				"create_ephemeral":        dschema.BoolAttribute{Computed: true, Description: PamSettingsJitCreateEphemeralDescription, MarkdownDescription: PamSettingsJitCreateEphemeralMarkdownDescription},
+				"elevate":                 dschema.BoolAttribute{Computed: true, Description: PamSettingsJitElevateDescription, MarkdownDescription: PamSettingsJitElevateMarkdownDescription},
+				"elevation_method":        dschema.StringAttribute{Computed: true, Description: PamSettingsJitElevationMethodDescription, MarkdownDescription: PamSettingsJitElevationMethodMarkdownDescription},
+				"elevation_string":        dschema.StringAttribute{Computed: true, Description: PamSettingsJitElevationStringDescription, MarkdownDescription: PamSettingsJitElevationStringMarkdownDescription},
+				"base_distinguished_name": dschema.StringAttribute{Computed: true, Description: PamSettingsJitBaseDistinguishedNameDescription, MarkdownDescription: PamSettingsJitBaseDistinguishedNameMarkdownDescription},
+				"ephemeral_account_type":  dschema.StringAttribute{Computed: true, Description: PamSettingsJitEphemeralAccountTypeDescription, MarkdownDescription: PamSettingsJitEphemeralAccountTypeMarkdownDescription},
+				"pam_directory_record":    dschema.StringAttribute{Computed: true, Description: PamSettingsJitPamDirectoryRecordDescription, MarkdownDescription: PamSettingsJitPamDirectoryRecordMarkdownDescription},
+			},
+		},
 	}
 }
 

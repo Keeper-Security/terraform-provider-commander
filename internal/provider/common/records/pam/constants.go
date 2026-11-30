@@ -367,6 +367,30 @@ const (
 	PamSettingsTunnelDescription         = "Tunneling (port-forward) settings for the PAM record."
 	PamSettingsTunnelMarkdownDescription = "**Tunneling** (port-forward) settings for the PAM record."
 
+	PamSettingsJitDescription         = "Just-In-Time (JIT) access settings for the PAM record. Requires configuration to be set."
+	PamSettingsJitMarkdownDescription = "**Just-In-Time (JIT)** access settings for the PAM record. Requires `configuration` to be set."
+
+	PamSettingsJitCreateEphemeralDescription         = "Whether an ephemeral account is created for each session."
+	PamSettingsJitCreateEphemeralMarkdownDescription = "Whether an **ephemeral account** is created for each session."
+
+	PamSettingsJitElevateDescription         = "Whether the account is elevated for the session."
+	PamSettingsJitElevateMarkdownDescription = "Whether the account is **elevated** for the session."
+
+	PamSettingsJitElevationMethodDescription         = "How the account is elevated. Valid values are: group, role."
+	PamSettingsJitElevationMethodMarkdownDescription = "How the account is **elevated**. Valid values are: `group`, `role`."
+
+	PamSettingsJitElevationStringDescription         = "Group or role the account is elevated to, matching elevation_method."
+	PamSettingsJitElevationStringMarkdownDescription = "**Group or role** the account is elevated to, matching `elevation_method`."
+
+	PamSettingsJitBaseDistinguishedNameDescription         = "Base distinguished name (DN) used for directory accounts."
+	PamSettingsJitBaseDistinguishedNameMarkdownDescription = "**Base distinguished name** (DN) used for directory accounts."
+
+	PamSettingsJitEphemeralAccountTypeDescription         = "Type of ephemeral account. Valid values are: linux, mac, windows, domain."
+	PamSettingsJitEphemeralAccountTypeMarkdownDescription = "Type of **ephemeral account**. Valid values are: `linux`, `mac`, `windows`, `domain`."
+
+	PamSettingsJitPamDirectoryRecordDescription         = "UID of the pamDirectory record (Active Directory or OpenLDAP) used for domain ephemeral accounts. Required when ephemeral_account_type is domain, and only allowed then."
+	PamSettingsJitPamDirectoryRecordMarkdownDescription = "**UID** of the `pamDirectory` record (Active Directory or OpenLDAP) used for domain ephemeral accounts. Required when `ephemeral_account_type` is `domain`, and only allowed then."
+
 	PamSettingsConfigurationDescription         = "Configuration identifier for the PAM record."
 	PamSettingsConfigurationMarkdownDescription = "**Configuration** identifier for the PAM record."
 

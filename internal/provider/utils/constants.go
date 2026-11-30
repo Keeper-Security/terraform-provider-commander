@@ -12,6 +12,7 @@ const (
 	CmdMv                  = "mv"
 	CmdPamTunnelEdit       = "pam tunnel edit"
 	CmdPamConnectionEdit   = "pam connection edit"
+	CmdPamConnectionJit    = "pam connection jit"
 	CmdNsfGet              = "nsf-get"
 	CmdNsfRecordAdd        = "nsf-record-add"
 	CmdNsfRecordUpdate     = "nsf-record-update"
@@ -36,6 +37,19 @@ const (
 	FlagVerbose    = "--verbose"
 	FlagOperation  = "--operation"
 	FlagLabelsOff  = "--labels off"
+)
+
+// `pam connection jit` flags.
+const (
+	FlagCreateEphemeral       = "--create-ephemeral"
+	FlagElevate               = "--elevate"
+	FlagElevationMethod       = "--elevation-method"
+	FlagElevationString       = "--elevation-string"
+	FlagBaseDistinguishedName = "--base-distinguished-name"
+	FlagEphemeralAccountType  = "--ephemeral-account-type"
+	FlagPamDirectoryRecord    = "--pam-directory-record"
+	FlagJitShow               = "--show"
+	FlagJitRemove             = "--remove"
 )
 
 // PAM tunnel / connection CLI flags.
@@ -93,6 +107,8 @@ const (
 	ErrSummaryApplyPamSettingsFailed              = "Apply PAM Settings Failed"
 	ErrSummaryApplyPamTunnelSettingsFailed        = "Apply PAM Tunnel Settings Failed"
 	ErrSummaryApplyPamConnectionSettingsFailed    = "Apply PAM Connection Settings Failed"
+	ErrSummaryApplyPamJitSettingsFailed           = "Apply PAM JIT Settings Failed"
+	ErrSummaryReadPamJitSettingsFailed            = "Read PAM JIT Settings Failed"
 	ErrSummaryApplyPamConnectionFieldUpdateFailed = "Apply PAM Connection Field Update Failed"
 )
 

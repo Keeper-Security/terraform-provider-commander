@@ -374,6 +374,10 @@ type PamSettingsEnabledResponse struct {
 
 type DagDebugResponse struct {
 	VertexContent *DagDebugVertexContentResponse `json:"vertex_content,omitempty"`
+	// ContentError is set by Commander when it cannot decode the record's
+	// newest DAG data entry (e.g. right after `pam connection jit` writes an
+	// encrypted jit_settings entry). pamSettingsEnabled is then all null.
+	ContentError  string                         `json:"content_error,omitempty"`
 	AllEdges      []DagDebugEdgeResponse         `json:"all_edges,omitempty"`
 	ParentAclEdge *DagDebugParentAclEdgeResponse `json:"parentAclEdge,omitempty"`
 }

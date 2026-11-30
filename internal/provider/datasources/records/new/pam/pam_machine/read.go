@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/Keeper-Security/terraform-provider-commander/internal/provider/common/new_share"
+	commonpamrecords "github.com/Keeper-Security/terraform-provider-commander/internal/provider/common/records/pam"
 	commonpammachine "github.com/Keeper-Security/terraform-provider-commander/internal/provider/common/records/pam/pam_machine"
 	commonrecordsutils "github.com/Keeper-Security/terraform-provider-commander/internal/provider/common/records/utils"
 	"github.com/Keeper-Security/terraform-provider-commander/internal/provider/utils"
@@ -69,6 +70,16 @@ func (d *PamMachineDataSource) Read(ctx context.Context, req datasource.ReadRequ
 	resp.Diagnostics.Append(commonpammachine.MapVaultRecordGetResponseToPamMachineModel(&rec, &state)...)
 	if resp.Diagnostics.HasError() {
 		return
+	}
+
+	// JIT settings are not part of `get --include-dag`; read them separately.
+	if state.PamSettings != nil && !state.PamSettings.Configuration.IsNull() && state.PamSettings.Configuration.ValueString() != "" {
+		jit, err := commonpamrecords.ReadJitSettings(ctx, d.ApiManager, recordUID, state.PamSettings.Configuration.ValueString())
+		if err != nil {
+			resp.Diagnostics.AddWarning(utils.ErrSummaryReadPamJitSettingsFailed, err.Error())
+		} else {
+			state.PamSettings.Jit = jit
+		}
 	}
 
 	data.PamMachine = types.StringValue(recordUID)

@@ -774,3 +774,54 @@ func (v keeperDbRequiredFieldsValidator) ValidateObject(ctx context.Context, req
 		return
 	}
 }
+
+// jitDomainDirectoryValidator mirrors the `pam connection jit` rule:
+// pam_directory_record is required when ephemeral_account_type is "domain",
+// and is only allowed then.
+type jitDomainDirectoryValidator struct{}
+
+func JitDomainDirectoryValidator() jitDomainDirectoryValidator {
+	return jitDomainDirectoryValidator{}
+}
+
+func (v jitDomainDirectoryValidator) Description(_ context.Context) string {
+	return "pam_directory_record is required when ephemeral_account_type is domain, and only allowed then."
+}
+
+func (v jitDomainDirectoryValidator) MarkdownDescription(ctx context.Context) string {
+	return v.Description(ctx)
+}
+
+func (v jitDomainDirectoryValidator) ValidateObject(_ context.Context, req validator.ObjectRequest, resp *validator.ObjectResponse) {
+	if req.ConfigValue.IsNull() || req.ConfigValue.IsUnknown() {
+		return
+	}
+	attrs := req.ConfigValue.Attributes()
+
+	accountType, ok := attrs["ephemeral_account_type"].(types.String)
+	if !ok || accountType.IsUnknown() {
+		return
+	}
+	directory, ok := attrs["pam_directory_record"].(types.String)
+	if !ok || directory.IsUnknown() {
+		return
+	}
+
+	isDomain := !accountType.IsNull() && accountType.ValueString() == "domain"
+	hasDirectory := !directory.IsNull()
+
+	switch {
+	case isDomain && !hasDirectory:
+		resp.Diagnostics.AddAttributeError(
+			req.Path.AtName("pam_directory_record"),
+			"Missing Required JIT Attribute",
+			"pam_directory_record is required when ephemeral_account_type is \"domain\".",
+		)
+	case !isDomain && hasDirectory:
+		resp.Diagnostics.AddAttributeError(
+			req.Path.AtName("pam_directory_record"),
+			"Invalid JIT Attribute",
+			"pam_directory_record is only allowed when ephemeral_account_type is \"domain\".",
+		)
+	}
+}

@@ -76,6 +76,7 @@ func ExtractPamSettingsFromResponse(rec *utils.VaultRecordGetResponse, existingS
 		result.Configuration = existingState.Configuration
 		result.AdministrativeCredentials = existingState.AdministrativeCredentials
 		result.KeeperDB = existingState.KeeperDB
+		result.Jit = existingState.Jit
 	}
 
 	if raw != nil {
@@ -94,8 +95,15 @@ func ExtractPamSettingsFromResponse(rec *utils.VaultRecordGetResponse, existingS
 		result.AdministrativeCredentials = types.StringNull()
 	}
 
-	result.Tunnel = extractTunnelFromResponse(raw, rec.PamSettingsEnabled)
-	result.Connection = extractConnectionFromResponse(raw, rec.PamSettingsEnabled, rec.AssociatedCredentials, rec.DagDebug, existingState)
+	// When Commander cannot decode the DAG entry (e.g. after a JIT write),
+	// pamSettingsEnabled is all null; read those values from prior state.
+	pamEnabled, dagDebug := rec.PamSettingsEnabled, rec.DagDebug
+	if dagContentUnreadable(rec) && existingState != nil {
+		pamEnabled, dagDebug = fallbackDagState(existingState, rec.DagDebug)
+	}
+
+	result.Tunnel = extractTunnelFromResponse(raw, pamEnabled)
+	result.Connection = extractConnectionFromResponse(raw, pamEnabled, rec.AssociatedCredentials, dagDebug, existingState)
 	result.KeeperDB = extractKeeperDbFromConnection(raw)
 
 	if !connectionHasMaterialConfig(result.Connection) {
@@ -821,6 +829,24 @@ func ApplyPamSettings(ctx context.Context, apiManager *api.ApiManager, recordUpd
 	}
 
 	configuration := pamSettings.Configuration.ValueString()
+
+	// JIT: written before the tunnel/connection edits, so that when those edits
+	// change anything the main DAG entry ends up newest again (see jit.go).
+	// `pam connection jit` requires an existing configuration link.
+	var stateJit *CommonPamSettingsJitResourceModel
+	if statePamSettings != nil {
+		stateJit = statePamSettings.Jit
+	}
+	if JitSettingsNeedApply(pamSettings.Jit, stateJit) {
+		if !configurationLinked(statePamSettings, configuration) {
+			if err := applyPamConfiguration(ctx, apiManager, recordUID, configuration, pamSettings.AdministrativeCredentials.ValueString()); err != nil {
+				return err
+			}
+		}
+		if err := applyPamJitSettings(ctx, apiManager, recordUID, configuration, pamSettings.Jit, stateJit); err != nil {
+			return err
+		}
+	}
 
 	// Tunnel: apply settings if present in plan, or disable if it was
 	// removed from the plan and was previously enabled in state.

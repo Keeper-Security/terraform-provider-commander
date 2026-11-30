@@ -141,6 +141,7 @@ Read-Only:
 - `allow_supply_host` (Boolean)
 - `configuration` (String)
 - `connection` (Attributes) (see [below for nested schema](#nestedatt--pam_settings--connection))
+- `jit` (Attributes) **Just-In-Time (JIT)** access settings for the PAM record. Requires `configuration` to be set. (see [below for nested schema](#nestedatt--pam_settings--jit))
 - `tunnel` (Attributes) (see [below for nested schema](#nestedatt--pam_settings--tunnel))
 
 <a id="nestedatt--pam_settings--connection"></a>
@@ -348,6 +349,20 @@ Read-Only:
 - `sftp_user_uid` (String)
 
 
+
+
+<a id="nestedatt--pam_settings--jit"></a>
+### Nested Schema for `pam_settings.jit`
+
+Read-Only:
+
+- `base_distinguished_name` (String) **Base distinguished name** (DN) used for directory accounts.
+- `create_ephemeral` (Boolean) Whether an **ephemeral account** is created for each session.
+- `elevate` (Boolean) Whether the account is **elevated** for the session.
+- `elevation_method` (String) How the account is **elevated**. Valid values are: `group`, `role`.
+- `elevation_string` (String) **Group or role** the account is elevated to, matching `elevation_method`.
+- `ephemeral_account_type` (String) Type of **ephemeral account**. Valid values are: `linux`, `mac`, `windows`, `domain`.
+- `pam_directory_record` (String) **UID** of the `pamDirectory` record (Active Directory or OpenLDAP) used for domain ephemeral accounts. Required when `ephemeral_account_type` is `domain`, and only allowed then.
 
 
 <a id="nestedatt--pam_settings--tunnel"></a>

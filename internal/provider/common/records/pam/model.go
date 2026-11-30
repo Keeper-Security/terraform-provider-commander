@@ -35,6 +35,20 @@ type pamSettingsCommonModel struct {
 	Tunnel                    *CommonPamSettingsTunnelResourceModel `tfsdk:"tunnel"`
 	Configuration             types.String                          `tfsdk:"configuration"`
 	AdministrativeCredentials types.String                          `tfsdk:"administrative_credentials"`
+	Jit                       *CommonPamSettingsJitResourceModel    `tfsdk:"jit"`
+}
+
+// CommonPamSettingsJitResourceModel maps the pam_settings.jit block. Commander
+// stores these in a separate jit_settings DAG entry, written and read with
+// `pam connection jit`.
+type CommonPamSettingsJitResourceModel struct {
+	CreateEphemeral       types.Bool   `tfsdk:"create_ephemeral"`
+	Elevate               types.Bool   `tfsdk:"elevate"`
+	ElevationMethod       types.String `tfsdk:"elevation_method"`
+	ElevationString       types.String `tfsdk:"elevation_string"`
+	BaseDistinguishedName types.String `tfsdk:"base_distinguished_name"`
+	EphemeralAccountType  types.String `tfsdk:"ephemeral_account_type"`
+	PamDirectoryRecord    types.String `tfsdk:"pam_directory_record"`
 }
 
 // ConnectionCommonFields is used by K8s, Database, SSH, Telnet (NOT RDP, VNC).

@@ -56,6 +56,68 @@ func CommonPamSettingsTunnelSchema() map[string]schema.Attribute {
 	}
 }
 
+// JIT enum values accepted by `pam connection jit`.
+var (
+	JitElevationMethods      = []string{"group", "role"}
+	JitEphemeralAccountTypes = []string{"linux", "mac", "windows", "domain"}
+)
+
+// CommonPamSettingsJitSchema returns the attributes of the pam_settings.jit block.
+func CommonPamSettingsJitSchema() map[string]schema.Attribute {
+	return map[string]schema.Attribute{
+		"create_ephemeral": schema.BoolAttribute{
+			Optional:            true,
+			Description:         PamSettingsJitCreateEphemeralDescription,
+			MarkdownDescription: PamSettingsJitCreateEphemeralMarkdownDescription,
+		},
+		"elevate": schema.BoolAttribute{
+			Optional:            true,
+			Description:         PamSettingsJitElevateDescription,
+			MarkdownDescription: PamSettingsJitElevateMarkdownDescription,
+		},
+		"elevation_method": schema.StringAttribute{
+			Optional:            true,
+			Description:         PamSettingsJitElevationMethodDescription,
+			MarkdownDescription: PamSettingsJitElevationMethodMarkdownDescription,
+			Validators: []validator.String{
+				utils.StringOneOfValidator("elevation_method", JitElevationMethods, true),
+			},
+		},
+		"elevation_string": schema.StringAttribute{
+			Optional:            true,
+			Description:         PamSettingsJitElevationStringDescription,
+			MarkdownDescription: PamSettingsJitElevationStringMarkdownDescription,
+			Validators: []validator.String{
+				utils.StringMinLengthValidator("Elevation String", 1, true),
+			},
+		},
+		"base_distinguished_name": schema.StringAttribute{
+			Optional:            true,
+			Description:         PamSettingsJitBaseDistinguishedNameDescription,
+			MarkdownDescription: PamSettingsJitBaseDistinguishedNameMarkdownDescription,
+			Validators: []validator.String{
+				utils.StringMinLengthValidator("Base Distinguished Name", 1, true),
+			},
+		},
+		"ephemeral_account_type": schema.StringAttribute{
+			Optional:            true,
+			Description:         PamSettingsJitEphemeralAccountTypeDescription,
+			MarkdownDescription: PamSettingsJitEphemeralAccountTypeMarkdownDescription,
+			Validators: []validator.String{
+				utils.StringOneOfValidator("ephemeral_account_type", JitEphemeralAccountTypes, true),
+			},
+		},
+		"pam_directory_record": schema.StringAttribute{
+			Optional:            true,
+			Description:         PamSettingsJitPamDirectoryRecordDescription,
+			MarkdownDescription: PamSettingsJitPamDirectoryRecordMarkdownDescription,
+			Validators: []validator.String{
+				utils.StringMinLengthValidator("PAM Directory Record", 1, true),
+			},
+		},
+	}
+}
+
 func CommonPamSettingsKeeperDbSchema() map[string]schema.Attribute {
 	return map[string]schema.Attribute{
 		"db_connection_method": schema.StringAttribute{
@@ -1020,6 +1082,12 @@ func CommonPamSettingsBlock(allowedProtocols []string) schema.SingleNestedBlock 
 				MarkdownDescription: PamSettingsTunnelMarkdownDescription,
 				Attributes:          CommonPamSettingsTunnelSchema(),
 				Validators:          []validator.Object{TunnelRequiredFieldsValidator(), TunnelFieldsRequireEnabledValidator(), TunnelLocalPortRequiredValidator()},
+			},
+			"jit": schema.SingleNestedBlock{
+				Description:         PamSettingsJitDescription,
+				MarkdownDescription: PamSettingsJitMarkdownDescription,
+				Attributes:          CommonPamSettingsJitSchema(),
+				Validators:          []validator.Object{JitDomainDirectoryValidator()},
 			},
 		},
 	}

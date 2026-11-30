@@ -11,6 +11,7 @@ import (
 
 	"github.com/Keeper-Security/terraform-provider-commander/internal/provider/api"
 	"github.com/Keeper-Security/terraform-provider-commander/internal/provider/common/new_share"
+	commonpamrecords "github.com/Keeper-Security/terraform-provider-commander/internal/provider/common/records/pam"
 	commonpamdirectory "github.com/Keeper-Security/terraform-provider-commander/internal/provider/common/records/pam/pam_directory"
 	commonrecordsutils "github.com/Keeper-Security/terraform-provider-commander/internal/provider/common/records/utils"
 	"github.com/Keeper-Security/terraform-provider-commander/internal/provider/utils"
@@ -73,6 +74,15 @@ func (r *PamDirectoryResource) Read(ctx context.Context, req resource.ReadReques
 	resp.Diagnostics.Append(commonpamdirectory.MapVaultRecordGetResponseToPamDirectoryModel(&rec, &state.PamDirectoryResourceModel)...)
 	if resp.Diagnostics.HasError() {
 		return
+	}
+
+	// JIT settings are not part of `get --include-dag`; read them separately.
+	if state.PamSettings != nil {
+		jit, err := commonpamrecords.RefreshJitSettings(ctx, r.ApiManager, id, state.PamSettings.Configuration, state.PamSettings.Jit)
+		if err != nil {
+			resp.Diagnostics.AddWarning(utils.ErrSummaryReadPamJitSettingsFailed, err.Error())
+		}
+		state.PamSettings.Jit = jit
 	}
 
 	if err := new_share.MapResponseToModel(rec.UserPermissions, &state.ShareModel); err != nil {

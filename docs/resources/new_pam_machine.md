@@ -72,6 +72,20 @@ resource "commander_new_pam_machine" "example" {
       local_port               = 10022
     }
 
+    # Just-In-Time (JIT) access (optional). Applied with `pam connection jit`.
+    jit {
+      create_ephemeral        = true    # create an ephemeral account for each session
+      ephemeral_account_type  = "linux" # linux | mac | windows | domain
+      elevate                 = true
+      elevation_method        = "group" # group | role
+      elevation_string        = "sudo"  # group or role to elevate to
+      base_distinguished_name = "OU=Users,DC=corp,DC=example"
+
+      # For domain accounts, set ephemeral_account_type = "domain" and the
+      # pamDirectory (Active Directory or OpenLDAP) record UID:
+      # pam_directory_record = "_REPLACE_WITH_PAM_DIRECTORY_UID_"
+    }
+
     connection {
       enable            = true
       protocol          = "ssh" # one of: kubernetes, rdp, ssh, telnet, vnc
@@ -153,6 +167,7 @@ Optional:
 - `allow_supply_host` (Boolean) Whether the PAM record allows supplying a host at connection time. When **true**, `hostname_or_ip` must not be set. When **false** or unset, `hostname_or_ip.hostname` is required.
 - `configuration` (String) **Configuration** identifier for the PAM record.
 - `connection` (Block, Optional) **Connection** settings for the PAM record. (see [below for nested schema](#nestedblock--pam_settings--connection))
+- `jit` (Block, Optional) **Just-In-Time (JIT)** access settings for the PAM record. Requires `configuration` to be set. (see [below for nested schema](#nestedblock--pam_settings--jit))
 - `tunnel` (Block, Optional) **Tunneling** (port-forward) settings for the PAM record. (see [below for nested schema](#nestedblock--pam_settings--tunnel))
 
 <a id="nestedblock--pam_settings--connection"></a>
@@ -360,6 +375,20 @@ Optional:
 - `sftp_user_uid` (String) UID of the **SFTP user** record.
 
 
+
+
+<a id="nestedblock--pam_settings--jit"></a>
+### Nested Schema for `pam_settings.jit`
+
+Optional:
+
+- `base_distinguished_name` (String) **Base distinguished name** (DN) used for directory accounts.
+- `create_ephemeral` (Boolean) Whether an **ephemeral account** is created for each session.
+- `elevate` (Boolean) Whether the account is **elevated** for the session.
+- `elevation_method` (String) How the account is **elevated**. Valid values are: `group`, `role`.
+- `elevation_string` (String) **Group or role** the account is elevated to, matching `elevation_method`.
+- `ephemeral_account_type` (String) Type of **ephemeral account**. Valid values are: `linux`, `mac`, `windows`, `domain`.
+- `pam_directory_record` (String) **UID** of the `pamDirectory` record (Active Directory or OpenLDAP) used for domain ephemeral accounts. Required when `ephemeral_account_type` is `domain`, and only allowed then.
 
 
 <a id="nestedblock--pam_settings--tunnel"></a>
