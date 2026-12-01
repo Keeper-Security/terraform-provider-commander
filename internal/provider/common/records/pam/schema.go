@@ -1121,7 +1121,7 @@ func CommonPamSettingsBlock(allowedProtocols []string) schema.SingleNestedBlock 
 	return schema.SingleNestedBlock{
 		Description:         PamSettingsDescription,
 		MarkdownDescription: PamSettingsMarkdownDescription,
-		Validators:          []validator.Object{PamSettingsRequiredFieldsValidator()},
+		Validators:          []validator.Object{PamSettingsRequiredFieldsValidator(), KeeperAiRequiresRecordingValidator()},
 		Attributes: map[string]schema.Attribute{
 			"allow_supply_host": schema.BoolAttribute{
 				Optional:            true,

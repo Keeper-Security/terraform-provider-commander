@@ -825,3 +825,117 @@ func (v jitDomainDirectoryValidator) ValidateObject(_ context.Context, req valid
 		)
 	}
 }
+
+// keeperAiRecordingFields are the recording settings KeeperAI depends on, in
+// the order they are reported. A protocol block is checked only for the ones
+// it has: rdp, vnc, mariadb and oracle have no typescript_recording.
+var keeperAiRecordingFields = []string{"session_recording", "typescript_recording", "recording_include_keys"}
+
+// keeperAiRequiresRecordingValidator enforces, on the pam_settings block, that
+// keeper_ai.enabled = true is only set when the connection is enabled and every
+// recording setting of the active protocol block is true. KeeperAI analyses
+// recorded sessions, so it is off unless the session is fully recorded.
+type keeperAiRequiresRecordingValidator struct{}
+
+func KeeperAiRequiresRecordingValidator() keeperAiRequiresRecordingValidator {
+	return keeperAiRequiresRecordingValidator{}
+}
+
+func (v keeperAiRequiresRecordingValidator) Description(_ context.Context) string {
+	return "keeper_ai.enabled = true requires connection.enable = true and every recording setting of the connection protocol block set to true."
+}
+
+func (v keeperAiRequiresRecordingValidator) MarkdownDescription(ctx context.Context) string {
+	return v.Description(ctx)
+}
+
+func (v keeperAiRequiresRecordingValidator) ValidateObject(_ context.Context, req validator.ObjectRequest, resp *validator.ObjectResponse) {
+	if req.ConfigValue.IsNull() || req.ConfigValue.IsUnknown() {
+		return
+	}
+	attrs := req.ConfigValue.Attributes()
+
+	ai, ok := attrs["keeper_ai"].(types.Object)
+	if !ok || ai.IsNull() || ai.IsUnknown() {
+		return
+	}
+	enabled, ok := ai.Attributes()["enabled"].(types.Bool)
+	if !ok || enabled.IsNull() || enabled.IsUnknown() || !enabled.ValueBool() {
+		return
+	}
+
+	enabledPath := req.Path.AtName("keeper_ai").AtName("enabled")
+	fail := func(detail string) {
+		resp.Diagnostics.AddAttributeError(enabledPath, "KeeperAI Requires Session Recording", detail)
+	}
+
+	conn, ok := attrs["connection"].(types.Object)
+	if !ok || conn.IsNull() {
+		fail("keeper_ai.enabled = true requires a connection block with enable = true and the protocol's recording settings set to true.")
+		return
+	}
+	if conn.IsUnknown() {
+		return
+	}
+	connAttrs := conn.Attributes()
+
+	connEnable, ok := connAttrs["enable"].(types.Bool)
+	if !ok || connEnable.IsUnknown() {
+		return
+	}
+	if connEnable.IsNull() || !connEnable.ValueBool() {
+		fail("keeper_ai.enabled = true requires connection.enable = true.")
+		return
+	}
+
+	protocol, ok := connAttrs["protocol"].(types.String)
+	if !ok || protocol.IsUnknown() {
+		return
+	}
+	key, known := protocolToAttributeKey[protocol.ValueString()]
+	if protocol.IsNull() || !known {
+		fail("keeper_ai.enabled = true requires connection.protocol and its protocol block with recording settings set to true.")
+		return
+	}
+
+	block, ok := connAttrs[key].(types.Object)
+	required := keeperAiRequiredRecordingFields(block)
+	if !ok || block.IsNull() {
+		fail(fmt.Sprintf("keeper_ai.enabled = true requires a connection.%s block with %s set to true.", key, strings.Join(required, ", ")))
+		return
+	}
+	if block.IsUnknown() {
+		return
+	}
+
+	var missing []string
+	for _, field := range required {
+		value, ok := block.Attributes()[field].(types.Bool)
+		if ok && value.IsUnknown() {
+			return
+		}
+		if !ok || value.IsNull() || !value.ValueBool() {
+			missing = append(missing, field)
+		}
+	}
+	if len(missing) > 0 {
+		fail(fmt.Sprintf("keeper_ai.enabled = true requires every recording setting of connection.%s to be true. Set %s to true in connection.%s, or set keeper_ai.enabled = false.",
+			key, strings.Join(missing, ", "), key))
+	}
+}
+
+// keeperAiRequiredRecordingFields returns the recording settings a protocol
+// block has. It uses the block's type, so it also works for a null block.
+func keeperAiRequiredRecordingFields(block types.Object) []string {
+	attrTypes := block.AttributeTypes(context.Background())
+	var fields []string
+	for _, field := range keeperAiRecordingFields {
+		if _, ok := attrTypes[field]; ok {
+			fields = append(fields, field)
+		}
+	}
+	if len(fields) == 0 {
+		return keeperAiRecordingFields
+	}
+	return fields
+}

@@ -391,8 +391,8 @@ const (
 	PamSettingsAiDescription         = "KeeperAI threat detection settings for the PAM record. Requires configuration to be set."
 	PamSettingsAiMarkdownDescription = "**KeeperAI** threat detection settings for the PAM record. Requires `configuration` to be set."
 
-	PamSettingsAiEnabledDescription         = "Whether KeeperAI threat detection is enabled. Omit to use the default."
-	PamSettingsAiEnabledMarkdownDescription = "Whether **KeeperAI threat detection** is enabled. Omit to use the default."
+	PamSettingsAiEnabledDescription         = "Whether KeeperAI threat detection is enabled. Omit to use the default. Setting it to true requires connection.enable = true and every recording setting of the connection protocol block (session_recording, typescript_recording where the protocol has it, recording_include_keys) set to true."
+	PamSettingsAiEnabledMarkdownDescription = "Whether **KeeperAI threat detection** is enabled. Omit to use the default. Setting it to `true` requires `connection.enable = true` and every recording setting of the connection protocol block (`session_recording`, `typescript_recording` where the protocol has it, `recording_include_keys`) set to `true`."
 
 	PamSettingsAiSessionTerminateDescription         = "Whether the session is terminated when a threat is detected. Omit to use the default."
 	PamSettingsAiSessionTerminateMarkdownDescription = "Whether the **session is terminated** when a threat is detected. Omit to use the default."

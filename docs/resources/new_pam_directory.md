@@ -507,7 +507,7 @@ Optional:
 Optional:
 
 - `critical` (Block, Optional) **KeeperAI** settings for this risk level. (see [below for nested schema](#nestedblock--pam_settings--keeper_ai--critical))
-- `enabled` (Boolean) Whether **KeeperAI threat detection** is enabled. Omit to use the default.
+- `enabled` (Boolean) Whether **KeeperAI threat detection** is enabled. Omit to use the default. Setting it to `true` requires `connection.enable = true` and every recording setting of the connection protocol block (`session_recording`, `typescript_recording` where the protocol has it, `recording_include_keys`) set to `true`.
 - `high` (Block, Optional) **KeeperAI** settings for this risk level. (see [below for nested schema](#nestedblock--pam_settings--keeper_ai--high))
 - `low` (Block, Optional) **KeeperAI** settings for the **low** risk level. Commander does not support terminating the session at this level, so only `monitor` tags are available. (see [below for nested schema](#nestedblock--pam_settings--keeper_ai--low))
 - `medium` (Block, Optional) **KeeperAI** settings for this risk level. (see [below for nested schema](#nestedblock--pam_settings--keeper_ai--medium))
