@@ -13,6 +13,7 @@ const (
 	CmdPamTunnelEdit       = "pam tunnel edit"
 	CmdPamConnectionEdit   = "pam connection edit"
 	CmdPamConnectionJit    = "pam connection jit"
+	CmdPamConnectionAi     = "pam connection ai"
 	CmdNsfGet              = "nsf-get"
 	CmdNsfRecordAdd        = "nsf-record-add"
 	CmdNsfRecordUpdate     = "nsf-record-update"
@@ -50,6 +51,16 @@ const (
 	FlagPamDirectoryRecord    = "--pam-directory-record"
 	FlagJitShow               = "--show"
 	FlagJitRemove             = "--remove"
+)
+
+// `pam connection ai` (KeeperAI) flags.
+const (
+	FlagAiEnabled          = "--enabled"
+	FlagAiSessionTerminate = "--session-terminate"
+	FlagAiSet              = "--set"
+	FlagAiUnset            = "--unset"
+	FlagAiShow             = "--show"
+	FlagAiRemove           = "--remove"
 )
 
 // PAM tunnel / connection CLI flags.
@@ -109,6 +120,8 @@ const (
 	ErrSummaryApplyPamConnectionSettingsFailed    = "Apply PAM Connection Settings Failed"
 	ErrSummaryApplyPamJitSettingsFailed           = "Apply PAM JIT Settings Failed"
 	ErrSummaryReadPamJitSettingsFailed            = "Read PAM JIT Settings Failed"
+	ErrSummaryApplyPamAiSettingsFailed            = "Apply PAM KeeperAI Settings Failed"
+	ErrSummaryReadPamAiSettingsFailed             = "Read PAM KeeperAI Settings Failed"
 	ErrSummaryApplyPamConnectionFieldUpdateFailed = "Apply PAM Connection Field Update Failed"
 )
 

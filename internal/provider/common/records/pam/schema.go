@@ -12,6 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int32default"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
 // CommonPamSettingsTunnelSchema returns the reusable schema attributes for
@@ -61,6 +62,81 @@ var (
 	JitElevationMethods      = []string{"group", "role"}
 	JitEphemeralAccountTypes = []string{"linux", "mac", "windows", "domain"}
 )
+
+func aiTagSetAttribute(description, markdownDescription, name string) schema.SetAttribute {
+	return schema.SetAttribute{
+		Optional:            true,
+		ElementType:         types.StringType,
+		Description:         description,
+		MarkdownDescription: markdownDescription,
+		Validators: []validator.Set{
+			utils.SetNotEmptyValidator(name),
+			utils.SetNoEmptyStringsValidator(name),
+		},
+	}
+}
+
+func aiRiskLevelBlock() schema.SingleNestedBlock {
+	return schema.SingleNestedBlock{
+		Description:         PamSettingsAiRiskLevelDescription,
+		MarkdownDescription: PamSettingsAiRiskLevelMarkdownDescription,
+		Attributes: map[string]schema.Attribute{
+			"terminate_session": schema.BoolAttribute{
+				Optional:            true,
+				Description:         PamSettingsAiTerminateSessionDescription,
+				MarkdownDescription: PamSettingsAiTerminateSessionMarkdownDescription,
+			},
+		},
+		Blocks: map[string]schema.Block{
+			"policy_on_detection": schema.SingleNestedBlock{
+				Description:         PamSettingsAiPolicyOnDetectionDescription,
+				MarkdownDescription: PamSettingsAiPolicyOnDetectionMarkdownDescription,
+				Attributes: map[string]schema.Attribute{
+					"monitor":           aiTagSetAttribute(PamSettingsAiPolicyMonitorDescription, PamSettingsAiPolicyMonitorMarkdownDescription, "Monitor"),
+					"terminate_session": aiTagSetAttribute(PamSettingsAiPolicyTerminateSessionDescription, PamSettingsAiPolicyTerminateSessionMarkdownDescription, "Terminate Session"),
+				},
+			},
+		},
+	}
+}
+
+// CommonPamSettingsAiBlock returns the pam_settings.keeper_ai (KeeperAI) block.
+func CommonPamSettingsAiBlock() schema.SingleNestedBlock {
+	return schema.SingleNestedBlock{
+		Description:         PamSettingsAiDescription,
+		MarkdownDescription: PamSettingsAiMarkdownDescription,
+		Attributes: map[string]schema.Attribute{
+			"enabled": schema.BoolAttribute{
+				Optional:            true,
+				Description:         PamSettingsAiEnabledDescription,
+				MarkdownDescription: PamSettingsAiEnabledMarkdownDescription,
+			},
+			"session_terminate": schema.BoolAttribute{
+				Optional:            true,
+				Description:         PamSettingsAiSessionTerminateDescription,
+				MarkdownDescription: PamSettingsAiSessionTerminateMarkdownDescription,
+			},
+		},
+		Blocks: map[string]schema.Block{
+			"critical": aiRiskLevelBlock(),
+			"high":     aiRiskLevelBlock(),
+			"medium":   aiRiskLevelBlock(),
+			"low": schema.SingleNestedBlock{
+				Description:         PamSettingsAiLowRiskLevelDescription,
+				MarkdownDescription: PamSettingsAiLowRiskLevelMarkdownDescription,
+				Blocks: map[string]schema.Block{
+					"policy_on_detection": schema.SingleNestedBlock{
+						Description:         PamSettingsAiPolicyOnDetectionDescription,
+						MarkdownDescription: PamSettingsAiPolicyOnDetectionMarkdownDescription,
+						Attributes: map[string]schema.Attribute{
+							"monitor": aiTagSetAttribute(PamSettingsAiPolicyMonitorDescription, PamSettingsAiPolicyMonitorMarkdownDescription, "Monitor"),
+						},
+					},
+				},
+			},
+		},
+	}
+}
 
 // CommonPamSettingsJitSchema returns the attributes of the pam_settings.jit block.
 func CommonPamSettingsJitSchema() map[string]schema.Attribute {
@@ -1083,6 +1159,7 @@ func CommonPamSettingsBlock(allowedProtocols []string) schema.SingleNestedBlock 
 				Attributes:          CommonPamSettingsTunnelSchema(),
 				Validators:          []validator.Object{TunnelRequiredFieldsValidator(), TunnelFieldsRequireEnabledValidator(), TunnelLocalPortRequiredValidator()},
 			},
+			"keeper_ai": CommonPamSettingsAiBlock(),
 			"jit": schema.SingleNestedBlock{
 				Description:         PamSettingsJitDescription,
 				MarkdownDescription: PamSettingsJitMarkdownDescription,

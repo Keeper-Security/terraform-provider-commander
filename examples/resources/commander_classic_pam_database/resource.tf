@@ -96,6 +96,34 @@ resource "commander_classic_pam_database" "with_pam_settings" {
       # pam_directory_record = "_REPLACE_WITH_PAM_DIRECTORY_UID_"
     }
 
+    # KeeperAI threat detection (optional). Applied with `pam connection ai`.
+    keeper_ai {
+      enabled           = true
+      session_terminate = true
+
+      critical {
+        terminate_session = true
+
+        policy_on_detection {
+          monitor           = ["systemctl status"]
+          terminate_session = ["rm -rf /", "shutdown"]
+        }
+      }
+      high {
+        terminate_session = true
+
+        policy_on_detection {
+          terminate_session = ["passwd"]
+        }
+      }
+      # low supports only monitor tags (Commander stores low.terminate as false and has no low.deny).
+      low {
+        policy_on_detection {
+          monitor = ["ls", "pwd"]
+        }
+      }
+    }
+
     connection {
       enable            = true
       protocol          = "mysql"

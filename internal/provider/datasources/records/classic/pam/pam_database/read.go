@@ -72,13 +72,20 @@ func (d *PamDatabaseDataSource) Read(ctx context.Context, req datasource.ReadReq
 		return
 	}
 
-	// JIT settings are not part of `get --include-dag`; read them separately.
+	// JIT and KeeperAI settings are not part of `get --include-dag`; read them separately.
 	if state.PamSettings != nil && !state.PamSettings.Configuration.IsNull() && state.PamSettings.Configuration.ValueString() != "" {
 		jit, err := commonpamrecords.ReadJitSettings(ctx, d.ApiManager, recordUID, state.PamSettings.Configuration.ValueString())
 		if err != nil {
 			resp.Diagnostics.AddWarning(utils.ErrSummaryReadPamJitSettingsFailed, err.Error())
 		} else {
 			state.PamSettings.Jit = jit
+		}
+
+		ai, err := commonpamrecords.ReadAiSettings(ctx, d.ApiManager, recordUID, state.PamSettings.Configuration.ValueString())
+		if err != nil {
+			resp.Diagnostics.AddWarning(utils.ErrSummaryReadPamAiSettingsFailed, err.Error())
+		} else {
+			state.PamSettings.Ai = ai
 		}
 	}
 

@@ -388,6 +388,33 @@ const (
 	PamSettingsJitEphemeralAccountTypeDescription         = "Type of ephemeral account. Valid values are: linux, mac, windows, domain."
 	PamSettingsJitEphemeralAccountTypeMarkdownDescription = "Type of **ephemeral account**. Valid values are: `linux`, `mac`, `windows`, `domain`."
 
+	PamSettingsAiDescription         = "KeeperAI threat detection settings for the PAM record. Requires configuration to be set."
+	PamSettingsAiMarkdownDescription = "**KeeperAI** threat detection settings for the PAM record. Requires `configuration` to be set."
+
+	PamSettingsAiEnabledDescription         = "Whether KeeperAI threat detection is enabled. Omit to use the default."
+	PamSettingsAiEnabledMarkdownDescription = "Whether **KeeperAI threat detection** is enabled. Omit to use the default."
+
+	PamSettingsAiSessionTerminateDescription         = "Whether the session is terminated when a threat is detected. Omit to use the default."
+	PamSettingsAiSessionTerminateMarkdownDescription = "Whether the **session is terminated** when a threat is detected. Omit to use the default."
+
+	PamSettingsAiRiskLevelDescription         = "KeeperAI settings for this risk level."
+	PamSettingsAiRiskLevelMarkdownDescription = "**KeeperAI** settings for this risk level."
+
+	PamSettingsAiLowRiskLevelDescription         = "KeeperAI settings for the low risk level. Commander does not support terminating the session at this level, so only monitor tags are available."
+	PamSettingsAiLowRiskLevelMarkdownDescription = "**KeeperAI** settings for the **low** risk level. Commander does not support terminating the session at this level, so only `monitor` tags are available."
+
+	PamSettingsAiTerminateSessionDescription         = "Whether the session is terminated on a detection at this risk level."
+	PamSettingsAiTerminateSessionMarkdownDescription = "Whether the session is **terminated** on a detection at this risk level."
+
+	PamSettingsAiPolicyOnDetectionDescription         = "What happens on a detection of specific tags (commands or activities) at this risk level."
+	PamSettingsAiPolicyOnDetectionMarkdownDescription = "What happens on a detection of specific **tags** (commands or activities) at this risk level."
+
+	PamSettingsAiPolicyMonitorDescription         = "Tags that are only monitored; the session continues."
+	PamSettingsAiPolicyMonitorMarkdownDescription = "Tags that are only **monitored**; the session continues."
+
+	PamSettingsAiPolicyTerminateSessionDescription         = "Tags that terminate the session when detected."
+	PamSettingsAiPolicyTerminateSessionMarkdownDescription = "Tags that **terminate the session** when detected."
+
 	PamSettingsJitPamDirectoryRecordDescription         = "UID of the pamDirectory record (Active Directory or OpenLDAP) used for domain ephemeral accounts. Required when ephemeral_account_type is domain, and only allowed then."
 	PamSettingsJitPamDirectoryRecordMarkdownDescription = "**UID** of the `pamDirectory` record (Active Directory or OpenLDAP) used for domain ephemeral accounts. Required when `ephemeral_account_type` is `domain`, and only allowed then."
 

@@ -77,6 +77,7 @@ func ExtractPamSettingsFromResponse(rec *utils.VaultRecordGetResponse, existingS
 		result.AdministrativeCredentials = existingState.AdministrativeCredentials
 		result.KeeperDB = existingState.KeeperDB
 		result.Jit = existingState.Jit
+		result.Ai = existingState.Ai
 	}
 
 	if raw != nil {
@@ -880,6 +881,18 @@ func ApplyPamSettings(ctx context.Context, apiManager *api.ApiManager, recordUpd
 	// apply only the configuration and admin credential linkage.
 	if pamSettings.Tunnel == nil && pamSettings.Connection == nil && (statePamSettings == nil || (statePamSettings.Tunnel == nil && statePamSettings.Connection == nil)) {
 		if err := applyPamConfiguration(ctx, apiManager, recordUID, configuration, pamSettings.AdministrativeCredentials.ValueString()); err != nil {
+			return err
+		}
+	}
+
+	// KeeperAI: written after the tunnel/connection edits, once the record is
+	// linked to the configuration (see ai.go).
+	var stateAi *CommonPamSettingsAiResourceModel
+	if statePamSettings != nil {
+		stateAi = statePamSettings.Ai
+	}
+	if AiSettingsNeedApply(pamSettings.Ai, stateAi) {
+		if err := applyPamAiSettings(ctx, apiManager, recordUID, configuration, pamSettings.Ai, stateAi); err != nil {
 			return err
 		}
 	}

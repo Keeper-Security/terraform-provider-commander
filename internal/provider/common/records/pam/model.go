@@ -36,6 +36,46 @@ type pamSettingsCommonModel struct {
 	Configuration             types.String                          `tfsdk:"configuration"`
 	AdministrativeCredentials types.String                          `tfsdk:"administrative_credentials"`
 	Jit                       *CommonPamSettingsJitResourceModel    `tfsdk:"jit"`
+	Ai                        *CommonPamSettingsAiResourceModel     `tfsdk:"keeper_ai"`
+}
+
+// CommonPamSettingsAiResourceModel maps the pam_settings.keeper_ai (KeeperAI) block.
+// enabled/session_terminate are stored in the resource's allowedSettings; the
+// risk levels in a separate ai_settings DAG entry. Both are written and read
+// with `pam connection ai`.
+type CommonPamSettingsAiResourceModel struct {
+	Enabled          types.Bool                      `tfsdk:"enabled"`
+	SessionTerminate types.Bool                      `tfsdk:"session_terminate"`
+	Critical         *PamSettingsAiRiskLevelModel    `tfsdk:"critical"`
+	High             *PamSettingsAiRiskLevelModel    `tfsdk:"high"`
+	Medium           *PamSettingsAiRiskLevelModel    `tfsdk:"medium"`
+	Low              *PamSettingsAiLowRiskLevelModel `tfsdk:"low"`
+}
+
+// PamSettingsAiRiskLevelModel maps the critical, high and medium risk levels.
+// terminate_session maps to Commander's <level>.terminate.
+type PamSettingsAiRiskLevelModel struct {
+	TerminateSession  types.Bool                `tfsdk:"terminate_session"`
+	PolicyOnDetection *PamSettingsAiPolicyModel `tfsdk:"policy_on_detection"`
+}
+
+// PamSettingsAiPolicyModel maps a level's policy_on_detection block: monitor
+// maps to Commander's <level>.allow tags, terminate_session to <level>.deny.
+type PamSettingsAiPolicyModel struct {
+	Monitor          types.Set `tfsdk:"monitor"`
+	TerminateSession types.Set `tfsdk:"terminate_session"`
+}
+
+// PamSettingsAiLowRiskLevelModel maps the low risk level. Commander always
+// stores low.terminate as false and does not support low.deny, so low has
+// neither terminate_session attribute.
+type PamSettingsAiLowRiskLevelModel struct {
+	PolicyOnDetection *PamSettingsAiLowPolicyModel `tfsdk:"policy_on_detection"`
+}
+
+// PamSettingsAiLowPolicyModel maps the low level's policy_on_detection block.
+type PamSettingsAiLowPolicyModel struct {
+	Monitor types.Set `tfsdk:"monitor"`
 }
 
 // CommonPamSettingsJitResourceModel maps the pam_settings.jit block. Commander

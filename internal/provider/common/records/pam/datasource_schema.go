@@ -5,6 +5,7 @@ package pamrecords
 
 import (
 	dschema "github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
 // CommonPamSettingsDataSourceAttribute returns the reusable pam_settings
@@ -55,6 +56,7 @@ func PamSettingsDataSourceAttributes(allowedProtocols []string) map[string]dsche
 			Computed:   true,
 			Attributes: TunnelDataSourceAttributes(),
 		},
+		"keeper_ai": aiDataSourceAttribute(),
 		"jit": dschema.SingleNestedAttribute{
 			Computed:            true,
 			Description:         PamSettingsJitDescription,
@@ -387,4 +389,44 @@ func VncDataSourceAttributes() map[string]dschema.Attribute {
 			"rotate_on_termination": dschema.BoolAttribute{Computed: true},
 		},
 	)
+}
+
+func aiRiskLevelDataSourceAttribute(low bool) dschema.SingleNestedAttribute {
+	tagSet := func(description, markdown string) dschema.SetAttribute {
+		return dschema.SetAttribute{Computed: true, ElementType: types.StringType, Description: description, MarkdownDescription: markdown}
+	}
+	policy := map[string]dschema.Attribute{
+		"monitor": tagSet(PamSettingsAiPolicyMonitorDescription, PamSettingsAiPolicyMonitorMarkdownDescription),
+	}
+	attrs := map[string]dschema.Attribute{}
+	description, markdown := PamSettingsAiLowRiskLevelDescription, PamSettingsAiLowRiskLevelMarkdownDescription
+	if !low {
+		policy["terminate_session"] = tagSet(PamSettingsAiPolicyTerminateSessionDescription, PamSettingsAiPolicyTerminateSessionMarkdownDescription)
+		attrs["terminate_session"] = dschema.BoolAttribute{Computed: true, Description: PamSettingsAiTerminateSessionDescription, MarkdownDescription: PamSettingsAiTerminateSessionMarkdownDescription}
+		description, markdown = PamSettingsAiRiskLevelDescription, PamSettingsAiRiskLevelMarkdownDescription
+	}
+	attrs["policy_on_detection"] = dschema.SingleNestedAttribute{
+		Computed:            true,
+		Description:         PamSettingsAiPolicyOnDetectionDescription,
+		MarkdownDescription: PamSettingsAiPolicyOnDetectionMarkdownDescription,
+		Attributes:          policy,
+	}
+	return dschema.SingleNestedAttribute{Computed: true, Description: description, MarkdownDescription: markdown, Attributes: attrs}
+}
+
+// aiDataSourceAttribute mirrors CommonPamSettingsAiBlock for data sources.
+func aiDataSourceAttribute() dschema.SingleNestedAttribute {
+	return dschema.SingleNestedAttribute{
+		Computed:            true,
+		Description:         PamSettingsAiDescription,
+		MarkdownDescription: PamSettingsAiMarkdownDescription,
+		Attributes: map[string]dschema.Attribute{
+			"enabled":           dschema.BoolAttribute{Computed: true, Description: PamSettingsAiEnabledDescription, MarkdownDescription: PamSettingsAiEnabledMarkdownDescription},
+			"session_terminate": dschema.BoolAttribute{Computed: true, Description: PamSettingsAiSessionTerminateDescription, MarkdownDescription: PamSettingsAiSessionTerminateMarkdownDescription},
+			"critical":          aiRiskLevelDataSourceAttribute(false),
+			"high":              aiRiskLevelDataSourceAttribute(false),
+			"medium":            aiRiskLevelDataSourceAttribute(false),
+			"low":               aiRiskLevelDataSourceAttribute(true),
+		},
+	}
 }
