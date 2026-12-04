@@ -14,6 +14,7 @@ const (
 	CmdPamConnectionEdit   = "pam connection edit"
 	CmdPamConnectionJit    = "pam connection jit"
 	CmdPamConnectionAi     = "pam connection ai"
+	CmdPamWorkflow         = "pam workflow"
 	CmdNsfGet              = "nsf-get"
 	CmdNsfRecordAdd        = "nsf-record-add"
 	CmdNsfRecordUpdate     = "nsf-record-update"
@@ -122,6 +123,8 @@ const (
 	ErrSummaryReadPamJitSettingsFailed            = "Read PAM JIT Settings Failed"
 	ErrSummaryApplyPamAiSettingsFailed            = "Apply PAM KeeperAI Settings Failed"
 	ErrSummaryReadPamAiSettingsFailed             = "Read PAM KeeperAI Settings Failed"
+	ErrSummaryApplyPamWorkflowFailed              = "Apply PAM Workflow Failed"
+	ErrSummaryReadPamWorkflowFailed               = "Read PAM Workflow Failed"
 	ErrSummaryApplyPamConnectionFieldUpdateFailed = "Apply PAM Connection Field Update Failed"
 )
 

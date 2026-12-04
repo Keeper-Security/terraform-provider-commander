@@ -415,6 +415,57 @@ const (
 	PamSettingsAiPolicyTerminateSessionDescription         = "Tags that terminate the session when detected."
 	PamSettingsAiPolicyTerminateSessionMarkdownDescription = "Tags that **terminate the session** when detected."
 
+	PamWorkflowDescription         = "Access request workflow (approvals, check-out, time limits) for the PAM record, managed with pam workflow. Requires the 'Can manage workflow settings' enforcement."
+	PamWorkflowMarkdownDescription = "Access request **workflow** (approvals, check-out, time limits) for the PAM record, managed with `pam workflow`. Requires the **Can manage workflow settings** enforcement."
+
+	PamWorkflowRequestApprovalDescription         = "What a user must provide, and who must approve, before access is granted. Leave it out for a workflow without approval, reason or ticket."
+	PamWorkflowRequestApprovalMarkdownDescription = "What a user must provide, and **who must approve**, before access is granted. Leave it out for a workflow without approval, reason or ticket."
+
+	PamWorkflowApprovalsNeededDescription         = "Required when request_approval is set. Number of approvals required before access is granted. 0 means no approval. When greater than 0, at least one approver is required."
+	PamWorkflowApprovalsNeededMarkdownDescription = "**Required** when `request_approval` is set. Number of **approvals** required before access is granted. `0` means no approval. When greater than `0`, at least one approver is required."
+
+	PamWorkflowCheckoutNeededDescription         = "Single-user check-in/check-out mode. Defaults to false."
+	PamWorkflowCheckoutNeededMarkdownDescription = "Single-user **check-in/check-out** mode. Defaults to `false`."
+
+	PamWorkflowStartAccessOnApprovalDescription         = "Start the access timer when approved, instead of when checked out. Defaults to false."
+	PamWorkflowStartAccessOnApprovalMarkdownDescription = "Start the access timer **when approved**, instead of when checked out. Defaults to `false`."
+
+	PamWorkflowRequireReasonDescription         = "Require the user to give a reason for access. Defaults to false."
+	PamWorkflowRequireReasonMarkdownDescription = "Require the user to give a **reason** for access. Defaults to `false`."
+
+	PamWorkflowRequireTicketDescription         = "Require the user to give a ticket number. Defaults to false."
+	PamWorkflowRequireTicketMarkdownDescription = "Require the user to give a **ticket** number. Defaults to `false`."
+
+	PamWorkflowRequireMfaDescription         = "Require MFA verification for access. Defaults to false."
+	PamWorkflowRequireMfaMarkdownDescription = "Require **MFA** verification for access. Defaults to `false`."
+
+	PamWorkflowAccessDurationDescription         = "How long access lasts, as a positive number followed by m, h or d (for example 30m, 2h, 1d). Defaults to 1d. Commander reports durations in their largest whole unit, so 90m and 60m are both shown as 1 hour."
+	PamWorkflowAccessDurationMarkdownDescription = "How long access lasts, as a positive number followed by `m`, `h` or `d` (for example `30m`, `2h`, `1d`). Defaults to `1d`. Commander reports durations in their largest whole unit, so `90m` and `60m` are both shown as 1 hour."
+
+	PamWorkflowAllowedDaysDescription         = "Days access is allowed: mon, tue, wed, thu, fri, sat, sun. Once set, removing all days recreates the workflow, because Commander cannot clear them."
+	PamWorkflowAllowedDaysMarkdownDescription = "Days access is allowed: `mon`, `tue`, `wed`, `thu`, `fri`, `sat`, `sun`. Once set, removing all days recreates the workflow, because Commander cannot clear them."
+
+	PamWorkflowTimeRangeDescription         = "Time of day access is allowed, as HH:MM-HH:MM (24-hour), in the time zone reported by timezone. Removing it recreates the workflow, because Commander cannot clear it."
+	PamWorkflowTimeRangeMarkdownDescription = "Time of day access is allowed, as `HH:MM-HH:MM` (24-hour), in the time zone reported by `timezone`. Removing it recreates the workflow, because Commander cannot clear it."
+
+	PamWorkflowTimezoneDescription         = "Time zone of allowed_days and time_range, as stored by Commander. Commander uses the local time zone of the host running Commander or Service Mode (for example Etc/UTC); it cannot be set."
+	PamWorkflowTimezoneMarkdownDescription = "Time zone of `allowed_days` and `time_range`, as stored by Commander. Commander uses the local time zone of the host running Commander or Service Mode (for example `Etc/UTC`); it cannot be set."
+
+	PamWorkflowApproversDescription         = "Approvers. Each has exactly one of user (email) or team (team UID)."
+	PamWorkflowApproversMarkdownDescription = "**Approvers**. Each has exactly one of `user` (email) or `team` (team **UID**)."
+
+	PamWorkflowApproverUserDescription         = "Email of a user approver."
+	PamWorkflowApproverUserMarkdownDescription = "**Email** of a user approver."
+
+	PamWorkflowApproverTeamDescription         = "UID of a team approver. Use the UID, not the team name: Commander reports teams by UID."
+	PamWorkflowApproverTeamMarkdownDescription = "**UID** of a team approver. Use the UID, not the team name: Commander reports teams by UID."
+
+	PamWorkflowApproverEscalationDescription         = "Whether this approver is an escalation approver."
+	PamWorkflowApproverEscalationMarkdownDescription = "Whether this approver is an **escalation** approver."
+
+	PamWorkflowApproverEscalationAfterDescription         = "Time before a request escalates to this approver, as a positive number followed by m, h or d. Requires escalation = true."
+	PamWorkflowApproverEscalationAfterMarkdownDescription = "Time before a request escalates to this approver, as a positive number followed by `m`, `h` or `d`. Requires `escalation = true`."
+
 	PamSettingsJitPamDirectoryRecordDescription         = "UID of the pamDirectory record (Active Directory or OpenLDAP) used for domain ephemeral accounts. Required when ephemeral_account_type is domain, and only allowed then."
 	PamSettingsJitPamDirectoryRecordMarkdownDescription = "**UID** of the `pamDirectory` record (Active Directory or OpenLDAP) used for domain ephemeral accounts. Required when `ephemeral_account_type` is `domain`, and only allowed then."
 

@@ -5,6 +5,7 @@
 package pamremotebrowser
 
 import (
+	pamrecords "github.com/Keeper-Security/terraform-provider-commander/internal/provider/common/records/pam"
 	commonrecordsutils "github.com/Keeper-Security/terraform-provider-commander/internal/provider/common/records/utils"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
@@ -32,6 +33,8 @@ type PamRemoteBrowserSettingsModel struct {
 	AllowFileUploads       types.Bool   `tfsdk:"allow_file_uploads"`
 	AllowFileDownloads     types.Bool   `tfsdk:"allow_file_downloads"`
 	AllowSupplyUser        types.Bool   `tfsdk:"allow_supply_user"`
+
+	Workflow *pamrecords.PamWorkflowModel `tfsdk:"workflow"`
 }
 
 // PamRemoteBrowserResourceModel is the Terraform state shared by

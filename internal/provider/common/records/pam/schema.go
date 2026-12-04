@@ -1160,6 +1160,7 @@ func CommonPamSettingsBlock(allowedProtocols []string) schema.SingleNestedBlock 
 				Validators:          []validator.Object{TunnelRequiredFieldsValidator(), TunnelFieldsRequireEnabledValidator(), TunnelLocalPortRequiredValidator()},
 			},
 			"keeper_ai": CommonPamSettingsAiBlock(),
+			"workflow":  CommonPamSettingsWorkflowBlock(),
 			"jit": schema.SingleNestedBlock{
 				Description:         PamSettingsJitDescription,
 				MarkdownDescription: PamSettingsJitMarkdownDescription,

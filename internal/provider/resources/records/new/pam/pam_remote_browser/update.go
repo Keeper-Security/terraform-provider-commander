@@ -64,6 +64,11 @@ func (r *PamRemoteBrowserResource) Update(ctx context.Context, req resource.Upda
 		}
 	}
 
+	if err := commonpamremotebrowser.ApplyPamRemoteBrowserWorkflow(ctx, r.ApiManager, recordUID, plan.PamRemoteBrowserSettings, state.PamRemoteBrowserSettings); err != nil {
+		resp.Diagnostics.AddError(utils.ErrSummaryApplyPamWorkflowFailed, err.Error())
+		return
+	}
+
 	if err := new_share.SyncSharePermissions(ctx, r.ApiManager, new_share.CmdNsfShareRecord, recordUID, plan.Share, state.Share); err != nil {
 		resp.Diagnostics.AddError(ErrSummaryPamRemoteBrowserRecordUpdateFailed, err.Error())
 		return

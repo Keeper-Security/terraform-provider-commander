@@ -37,6 +37,7 @@ type pamSettingsCommonModel struct {
 	AdministrativeCredentials types.String                          `tfsdk:"administrative_credentials"`
 	Jit                       *CommonPamSettingsJitResourceModel    `tfsdk:"jit"`
 	Ai                        *CommonPamSettingsAiResourceModel     `tfsdk:"keeper_ai"`
+	Workflow                  *PamWorkflowModel                     `tfsdk:"workflow"`
 }
 
 // CommonPamSettingsAiResourceModel maps the pam_settings.keeper_ai (KeeperAI) block.

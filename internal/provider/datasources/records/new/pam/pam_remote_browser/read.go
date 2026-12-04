@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/Keeper-Security/terraform-provider-commander/internal/provider/common/new_share"
+	commonpamrecords "github.com/Keeper-Security/terraform-provider-commander/internal/provider/common/records/pam"
 	commonpamremotebrowser "github.com/Keeper-Security/terraform-provider-commander/internal/provider/common/records/pam/pam_remote_browser"
 	commonrecordsutils "github.com/Keeper-Security/terraform-provider-commander/internal/provider/common/records/utils"
 	"github.com/Keeper-Security/terraform-provider-commander/internal/provider/utils"
@@ -78,6 +79,14 @@ func (d *PamRemoteBrowserDataSource) Read(ctx context.Context, req datasource.Re
 	data.Notes = mapped.Notes
 	data.FolderLocation = mapped.FolderLocation
 	data.PamRemoteBrowserSettings = mapped.PamRemoteBrowserSettings
+	if data.PamRemoteBrowserSettings != nil {
+		workflow, err := commonpamrecords.ReadWorkflow(ctx, d.ApiManager, recordUID)
+		if err != nil {
+			resp.Diagnostics.AddWarning(utils.ErrSummaryReadPamWorkflowFailed, err.Error())
+		} else {
+			data.PamRemoteBrowserSettings.Workflow = workflow
+		}
+	}
 
 	if err := new_share.MapResponseToModel(rec.UserPermissions, &data.ShareModel); err != nil {
 		resp.Diagnostics.AddError(errSummaryReadPamRemoteBrowserDataSource, err.Error())

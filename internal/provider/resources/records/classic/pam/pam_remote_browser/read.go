@@ -11,6 +11,7 @@ import (
 
 	"github.com/Keeper-Security/terraform-provider-commander/internal/provider/api"
 	"github.com/Keeper-Security/terraform-provider-commander/internal/provider/common/classic_share"
+	commonpamrecords "github.com/Keeper-Security/terraform-provider-commander/internal/provider/common/records/pam"
 	commonpamremotebrowser "github.com/Keeper-Security/terraform-provider-commander/internal/provider/common/records/pam/pam_remote_browser"
 	commonrecordsutils "github.com/Keeper-Security/terraform-provider-commander/internal/provider/common/records/utils"
 	"github.com/Keeper-Security/terraform-provider-commander/internal/provider/utils"
@@ -70,9 +71,18 @@ func (r *PamRemoteBrowserResource) Read(ctx context.Context, req resource.ReadRe
 		return
 	}
 
+	// The mapping replaces the settings object, so carry the workflow over.
+	prevWorkflow := commonpamremotebrowser.PamRemoteBrowserWorkflow(state.PamRemoteBrowserSettings)
 	resp.Diagnostics.Append(commonpamremotebrowser.MapVaultRecordGetResponseToPamRemoteBrowserModel(ctx, &rec, &state.PamRemoteBrowserResourceModel)...)
 	if resp.Diagnostics.HasError() {
 		return
+	}
+	if state.PamRemoteBrowserSettings != nil {
+		workflow, err := commonpamrecords.RefreshWorkflow(ctx, r.ApiManager, id, prevWorkflow)
+		if err != nil {
+			resp.Diagnostics.AddWarning(utils.ErrSummaryReadPamWorkflowFailed, err.Error())
+		}
+		state.PamRemoteBrowserSettings.Workflow = workflow
 	}
 
 	if err := classic_share.MapResponseToModel(rec.UserPermissions, &state.ShareModel); err != nil {

@@ -144,6 +144,7 @@ Read-Only:
 - `jit` (Attributes) **Just-In-Time (JIT)** access settings for the PAM record. Requires `configuration` to be set. (see [below for nested schema](#nestedatt--pam_settings--jit))
 - `keeper_ai` (Attributes) **KeeperAI** threat detection settings for the PAM record. Requires `configuration` to be set. (see [below for nested schema](#nestedatt--pam_settings--keeper_ai))
 - `tunnel` (Attributes) (see [below for nested schema](#nestedatt--pam_settings--tunnel))
+- `workflow` (Attributes) Access request **workflow** (approvals, check-out, time limits) for the PAM record, managed with `pam workflow`. Requires the **Can manage workflow settings** enforcement. (see [below for nested schema](#nestedatt--pam_settings--workflow))
 
 <a id="nestedatt--pam_settings--connection"></a>
 ### Nested Schema for `pam_settings.connection`
@@ -459,6 +460,43 @@ Read-Only:
 - `re_use_port` (Boolean)
 - `remote_target_port` (Number)
 - `use_specified_local_port` (Boolean)
+
+
+<a id="nestedatt--pam_settings--workflow"></a>
+### Nested Schema for `pam_settings.workflow`
+
+Read-Only:
+
+- `access_duration` (String) How long access lasts, as a positive number followed by `m`, `h` or `d` (for example `30m`, `2h`, `1d`). Defaults to `1d`. Commander reports durations in their largest whole unit, so `90m` and `60m` are both shown as 1 hour.
+- `allowed_days` (Set of String) Days access is allowed: `mon`, `tue`, `wed`, `thu`, `fri`, `sat`, `sun`. Once set, removing all days recreates the workflow, because Commander cannot clear them.
+- `checkout_needed` (Boolean) Single-user **check-in/check-out** mode. Defaults to `false`.
+- `request_approval` (Attributes) What a user must provide, and **who must approve**, before access is granted. Leave it out for a workflow without approval, reason or ticket. (see [below for nested schema](#nestedatt--pam_settings--workflow--request_approval))
+- `require_mfa` (Boolean) Require **MFA** verification for access. Defaults to `false`.
+- `start_access_on_approval` (Boolean) Start the access timer **when approved**, instead of when checked out. Defaults to `false`.
+- `time_range` (String) Time of day access is allowed, as `HH:MM-HH:MM` (24-hour), in the time zone reported by `timezone`. Removing it recreates the workflow, because Commander cannot clear it.
+- `timezone` (String) Time zone of `allowed_days` and `time_range`, as stored by Commander. Commander uses the local time zone of the host running Commander or Service Mode (for example `Etc/UTC`); it cannot be set.
+
+<a id="nestedatt--pam_settings--workflow--request_approval"></a>
+### Nested Schema for `pam_settings.workflow.request_approval`
+
+Read-Only:
+
+- `approvals_needed` (Number) **Required** when `request_approval` is set. Number of **approvals** required before access is granted. `0` means no approval. When greater than `0`, at least one approver is required.
+- `approvers` (Attributes Set) **Approvers**. Each has exactly one of `user` (email) or `team` (team **UID**). (see [below for nested schema](#nestedatt--pam_settings--workflow--request_approval--approvers))
+- `require_reason` (Boolean) Require the user to give a **reason** for access. Defaults to `false`.
+- `require_ticket` (Boolean) Require the user to give a **ticket** number. Defaults to `false`.
+
+<a id="nestedatt--pam_settings--workflow--request_approval--approvers"></a>
+### Nested Schema for `pam_settings.workflow.request_approval.approvers`
+
+Read-Only:
+
+- `escalation` (Boolean) Whether this approver is an **escalation** approver.
+- `escalation_after` (String) Time before a request escalates to this approver, as a positive number followed by `m`, `h` or `d`. Requires `escalation = true`.
+- `team` (String) **UID** of a team approver. Use the UID, not the team name: Commander reports teams by UID.
+- `user` (String) **Email** of a user approver.
+
+
 
 
 

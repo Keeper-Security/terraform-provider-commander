@@ -89,6 +89,12 @@ func (r *PamDirectoryResource) Read(ctx context.Context, req resource.ReadReques
 			resp.Diagnostics.AddWarning(utils.ErrSummaryReadPamAiSettingsFailed, err.Error())
 		}
 		state.PamSettings.Ai = ai
+
+		workflow, err := commonpamrecords.RefreshWorkflow(ctx, r.ApiManager, id, state.PamSettings.Workflow)
+		if err != nil {
+			resp.Diagnostics.AddWarning(utils.ErrSummaryReadPamWorkflowFailed, err.Error())
+		}
+		state.PamSettings.Workflow = workflow
 	}
 
 	if err := classic_share.MapResponseToModel(rec.UserPermissions, &state.ShareModel); err != nil {

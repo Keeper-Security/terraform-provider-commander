@@ -67,6 +67,7 @@ func SharedAttributes() map[string]schema.Attribute {
 			Description:         PamRemoteBrowserSettingsDescription,
 			MarkdownDescription: PamRemoteBrowserSettingsMarkdownDescription,
 			Attributes: map[string]schema.Attribute{
+				"workflow": pamrecords.PamWorkflowAttribute(),
 				"configuration": schema.StringAttribute{
 					Required:            true,
 					Description:         SettingsConfigurationDescription,
@@ -260,6 +261,7 @@ func SharedDataSourceAttributes() map[string]dschema.Attribute {
 
 func remoteBrowserRBISettingsDataSourceAttributes() map[string]dschema.Attribute {
 	return map[string]dschema.Attribute{
+		"workflow": pamrecords.PamWorkflowDataSourceAttribute(),
 		"configuration": dschema.StringAttribute{
 			Computed:            true,
 			Description:         SettingsConfigurationDescription,

@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/Keeper-Security/terraform-provider-commander/internal/provider/api"
+	commonpamrecords "github.com/Keeper-Security/terraform-provider-commander/internal/provider/common/records/pam"
 	commonpamremotebrowser "github.com/Keeper-Security/terraform-provider-commander/internal/provider/common/records/pam/pam_remote_browser"
 	pamremotebrowser "github.com/Keeper-Security/terraform-provider-commander/internal/provider/resources/records/classic/pam/pam_remote_browser"
 	"github.com/Keeper-Security/terraform-provider-commander/internal/provider/utils"
@@ -19,6 +20,12 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 )
+
+// workflowTfType is the Terraform type of pam_remote_browser_settings.workflow,
+// taken from the real schema so the fixture follows it.
+func workflowTfType() tftypes.Type {
+	return commonpamrecords.PamWorkflowAttribute().GetType().TerraformType(context.Background())
+}
 
 var pamRemoteBrowserSettingsAttrTypes = map[string]tftypes.Type{
 	"configuration":             tftypes.String,
@@ -39,6 +46,7 @@ var pamRemoteBrowserSettingsAttrTypes = map[string]tftypes.Type{
 	"audio_bit_depth":           tftypes.Number,
 	"audio_sample_rate":         tftypes.Number,
 	"session_persistence":       tftypes.String,
+	"workflow":                  workflowTfType(),
 	"allow_file_uploads":        tftypes.Bool,
 	"allow_file_downloads":      tftypes.Bool,
 	"allow_supply_user":         tftypes.Bool,
@@ -109,6 +117,7 @@ func newSettingsValues(
 		"allow_file_uploads":        tftypes.NewValue(tftypes.Bool, nil),
 		"allow_file_downloads":      tftypes.NewValue(tftypes.Bool, nil),
 		"allow_supply_user":         tftypes.NewValue(tftypes.Bool, nil),
+		"workflow":                  tftypes.NewValue(workflowTfType(), nil),
 	}
 }
 

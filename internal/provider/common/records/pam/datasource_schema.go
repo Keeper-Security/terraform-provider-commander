@@ -57,6 +57,7 @@ func PamSettingsDataSourceAttributes(allowedProtocols []string) map[string]dsche
 			Attributes: TunnelDataSourceAttributes(),
 		},
 		"keeper_ai": aiDataSourceAttribute(),
+		"workflow":  PamWorkflowDataSourceAttribute(),
 		"jit": dschema.SingleNestedAttribute{
 			Computed:            true,
 			Description:         PamSettingsJitDescription,

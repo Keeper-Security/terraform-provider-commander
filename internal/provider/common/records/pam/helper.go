@@ -78,6 +78,7 @@ func ExtractPamSettingsFromResponse(rec *utils.VaultRecordGetResponse, existingS
 		result.KeeperDB = existingState.KeeperDB
 		result.Jit = existingState.Jit
 		result.Ai = existingState.Ai
+		result.Workflow = existingState.Workflow
 	}
 
 	if raw != nil {
@@ -895,6 +896,17 @@ func ApplyPamSettings(ctx context.Context, apiManager *api.ApiManager, recordUpd
 		if err := applyPamAiSettings(ctx, apiManager, recordUID, configuration, pamSettings.Ai, stateAi); err != nil {
 			return err
 		}
+	}
+
+	// Workflow: stored by the Keeper router, independent of the DAG (see
+	// workflow.go). ApplyWorkflow updates pamSettings.Workflow in place with
+	// the stored values; the pointer is shared with the caller's typed plan.
+	var stateWorkflow *PamWorkflowModel
+	if statePamSettings != nil {
+		stateWorkflow = statePamSettings.Workflow
+	}
+	if err := ApplyWorkflow(ctx, apiManager, recordUID, pamSettings.Workflow, stateWorkflow); err != nil {
+		return err
 	}
 
 	return applyPamSettingsFieldUpdate(ctx, apiManager, recordUpdateCmd, recordUID, pamSettings)

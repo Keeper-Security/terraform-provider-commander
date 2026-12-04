@@ -30,6 +30,22 @@ resource "commander_classic_pam_remote_browser" "intranet_app" {
     # Required when this nested block is present — PAM configuration that owns RBI for this record.
     configuration = "_REPLACE_WITH_PAM_CONFIGURATION_UID_"
 
+    # Access request workflow (optional). Applied with `pam workflow`; needs the
+    # "Can manage workflow settings" enforcement. Times use the time zone of the
+    # host running Commander / Service Mode, reported in the read-only `timezone`.
+    workflow = {
+      access_duration = "4h"
+      allowed_days    = ["mon", "tue", "wed", "thu", "fri"]
+      time_range      = "08:00-18:00"
+
+      request_approval = {
+        approvals_needed = 1
+        require_reason   = true
+
+        approvers = [{ user = "approver@example.com" }]
+      }
+    }
+
     remote_browser_isolation = true
     connections_recording    = true
     key_events               = true
@@ -129,6 +145,47 @@ Optional:
 - `key_events` (Boolean) **Manage key events for session recording**.
 - `remote_browser_isolation` (Boolean) Enable **remote browser isolation**.
 - `session_persistence` (String) Session **persistence mode**. Must be one of: `none`, `user`, `resource`.
+- `workflow` (Attributes) Access request **workflow** (approvals, check-out, time limits) for the PAM record, managed with `pam workflow`. Requires the **Can manage workflow settings** enforcement. (see [below for nested schema](#nestedatt--pam_remote_browser_settings--workflow))
+
+<a id="nestedatt--pam_remote_browser_settings--workflow"></a>
+### Nested Schema for `pam_remote_browser_settings.workflow`
+
+Optional:
+
+- `access_duration` (String) How long access lasts, as a positive number followed by `m`, `h` or `d` (for example `30m`, `2h`, `1d`). Defaults to `1d`. Commander reports durations in their largest whole unit, so `90m` and `60m` are both shown as 1 hour.
+- `allowed_days` (Set of String) Days access is allowed: `mon`, `tue`, `wed`, `thu`, `fri`, `sat`, `sun`. Once set, removing all days recreates the workflow, because Commander cannot clear them.
+- `checkout_needed` (Boolean) Single-user **check-in/check-out** mode. Defaults to `false`.
+- `request_approval` (Attributes) What a user must provide, and **who must approve**, before access is granted. Leave it out for a workflow without approval, reason or ticket. (see [below for nested schema](#nestedatt--pam_remote_browser_settings--workflow--request_approval))
+- `require_mfa` (Boolean) Require **MFA** verification for access. Defaults to `false`.
+- `start_access_on_approval` (Boolean) Start the access timer **when approved**, instead of when checked out. Defaults to `false`.
+- `time_range` (String) Time of day access is allowed, as `HH:MM-HH:MM` (24-hour), in the time zone reported by `timezone`. Removing it recreates the workflow, because Commander cannot clear it.
+
+Read-Only:
+
+- `timezone` (String) Time zone of `allowed_days` and `time_range`, as stored by Commander. Commander uses the local time zone of the host running Commander or Service Mode (for example `Etc/UTC`); it cannot be set.
+
+<a id="nestedatt--pam_remote_browser_settings--workflow--request_approval"></a>
+### Nested Schema for `pam_remote_browser_settings.workflow.request_approval`
+
+Optional:
+
+- `approvals_needed` (Number) **Required** when `request_approval` is set. Number of **approvals** required before access is granted. `0` means no approval. When greater than `0`, at least one approver is required.
+- `approvers` (Attributes Set) **Approvers**. Each has exactly one of `user` (email) or `team` (team **UID**). (see [below for nested schema](#nestedatt--pam_remote_browser_settings--workflow--request_approval--approvers))
+- `require_reason` (Boolean) Require the user to give a **reason** for access. Defaults to `false`.
+- `require_ticket` (Boolean) Require the user to give a **ticket** number. Defaults to `false`.
+
+<a id="nestedatt--pam_remote_browser_settings--workflow--request_approval--approvers"></a>
+### Nested Schema for `pam_remote_browser_settings.workflow.request_approval.approvers`
+
+Optional:
+
+- `escalation` (Boolean) Whether this approver is an **escalation** approver.
+- `escalation_after` (String) Time before a request escalates to this approver, as a positive number followed by `m`, `h` or `d`. Requires `escalation = true`.
+- `team` (String) **UID** of a team approver. Use the UID, not the team name: Commander reports teams by UID.
+- `user` (String) **Email** of a user approver.
+
+
+
 
 
 <a id="nestedatt--share"></a>

@@ -117,6 +117,30 @@ resource "commander_classic_pam_database" "with_pam_settings" {
       # pam_directory_record = "_REPLACE_WITH_PAM_DIRECTORY_UID_"
     }
 
+    # Access request workflow (optional). Applied with `pam workflow`; needs the
+    # "Can manage workflow settings" enforcement. Times use the time zone of the
+    # host running Commander / Service Mode, reported in the read-only `timezone`.
+    workflow {
+      checkout_needed          = true
+      start_access_on_approval = false
+      require_mfa              = true
+      access_duration          = "2h" # m | h | d
+      allowed_days             = ["mon", "tue", "wed", "thu", "fri"]
+      time_range               = "09:00-17:00"
+
+      request_approval {
+        approvals_needed = 1
+        require_reason   = true
+        require_ticket   = false
+
+        approvers = [
+          { user = "approver@example.com" },
+          # Teams use the team UID. Escalation approvers get requests after escalation_after.
+          { team = "_REPLACE_WITH_TEAM_UID_", escalation = true, escalation_after = "30m" },
+        ]
+      }
+    }
+
     # KeeperAI threat detection (optional). Applied with `pam connection ai`.
     keeper_ai {
       enabled           = true
@@ -222,6 +246,7 @@ Optional:
 - `keeper_ai` (Block, Optional) **KeeperAI** threat detection settings for the PAM record. Requires `configuration` to be set. (see [below for nested schema](#nestedblock--pam_settings--keeper_ai))
 - `keeper_db` (Block, Optional) **Keeper DB** connection method for the PAM Database record. Valid values are: `both`, `cli`, `keeperDB`. Default is `both`. (see [below for nested schema](#nestedblock--pam_settings--keeper_db))
 - `tunnel` (Block, Optional) **Tunneling** (port-forward) settings for the PAM record. (see [below for nested schema](#nestedblock--pam_settings--tunnel))
+- `workflow` (Block, Optional) Access request **workflow** (approvals, check-out, time limits) for the PAM record, managed with `pam workflow`. Requires the **Can manage workflow settings** enforcement. (see [below for nested schema](#nestedblock--pam_settings--workflow))
 
 <a id="nestedblock--pam_settings--connection"></a>
 ### Nested Schema for `pam_settings.connection`
@@ -458,6 +483,46 @@ Optional:
 - `re_use_port` (Boolean) Whether to **reuse the port** for tunneling. Only applicable when tunneling is enabled.
 - `remote_target_port` (Number) **Remote target port** for the tunnel. Only applicable when tunneling is enabled.
 - `use_specified_local_port` (Boolean) Whether to use a **specified local port** for tunneling. Only applicable when tunneling is enabled.
+
+
+<a id="nestedblock--pam_settings--workflow"></a>
+### Nested Schema for `pam_settings.workflow`
+
+Optional:
+
+- `access_duration` (String) How long access lasts, as a positive number followed by `m`, `h` or `d` (for example `30m`, `2h`, `1d`). Defaults to `1d`. Commander reports durations in their largest whole unit, so `90m` and `60m` are both shown as 1 hour.
+- `allowed_days` (Set of String) Days access is allowed: `mon`, `tue`, `wed`, `thu`, `fri`, `sat`, `sun`. Once set, removing all days recreates the workflow, because Commander cannot clear them.
+- `checkout_needed` (Boolean) Single-user **check-in/check-out** mode. Defaults to `false`.
+- `request_approval` (Block, Optional) What a user must provide, and **who must approve**, before access is granted. Leave it out for a workflow without approval, reason or ticket. (see [below for nested schema](#nestedblock--pam_settings--workflow--request_approval))
+- `require_mfa` (Boolean) Require **MFA** verification for access. Defaults to `false`.
+- `start_access_on_approval` (Boolean) Start the access timer **when approved**, instead of when checked out. Defaults to `false`.
+- `time_range` (String) Time of day access is allowed, as `HH:MM-HH:MM` (24-hour), in the time zone reported by `timezone`. Removing it recreates the workflow, because Commander cannot clear it.
+
+Read-Only:
+
+- `timezone` (String) Time zone of `allowed_days` and `time_range`, as stored by Commander. Commander uses the local time zone of the host running Commander or Service Mode (for example `Etc/UTC`); it cannot be set.
+
+<a id="nestedblock--pam_settings--workflow--request_approval"></a>
+### Nested Schema for `pam_settings.workflow.request_approval`
+
+Optional:
+
+- `approvals_needed` (Number) **Required** when `request_approval` is set. Number of **approvals** required before access is granted. `0` means no approval. When greater than `0`, at least one approver is required.
+- `approvers` (Attributes Set) **Approvers**. Each has exactly one of `user` (email) or `team` (team **UID**). (see [below for nested schema](#nestedatt--pam_settings--workflow--request_approval--approvers))
+- `require_reason` (Boolean) Require the user to give a **reason** for access. Defaults to `false`.
+- `require_ticket` (Boolean) Require the user to give a **ticket** number. Defaults to `false`.
+
+<a id="nestedatt--pam_settings--workflow--request_approval--approvers"></a>
+### Nested Schema for `pam_settings.workflow.request_approval.approvers`
+
+Optional:
+
+- `escalation` (Boolean) Whether this approver is an **escalation** approver.
+- `escalation_after` (String) Time before a request escalates to this approver, as a positive number followed by `m`, `h` or `d`. Requires `escalation = true`.
+- `team` (String) **UID** of a team approver. Use the UID, not the team name: Commander reports teams by UID.
+- `user` (String) **Email** of a user approver.
+
+
 
 
 

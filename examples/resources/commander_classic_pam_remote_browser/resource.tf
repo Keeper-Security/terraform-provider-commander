@@ -9,6 +9,22 @@ resource "commander_classic_pam_remote_browser" "intranet_app" {
     # Required when this nested block is present — PAM configuration that owns RBI for this record.
     configuration = "_REPLACE_WITH_PAM_CONFIGURATION_UID_"
 
+    # Access request workflow (optional). Applied with `pam workflow`; needs the
+    # "Can manage workflow settings" enforcement. Times use the time zone of the
+    # host running Commander / Service Mode, reported in the read-only `timezone`.
+    workflow = {
+      access_duration = "4h"
+      allowed_days    = ["mon", "tue", "wed", "thu", "fri"]
+      time_range      = "08:00-18:00"
+
+      request_approval = {
+        approvals_needed = 1
+        require_reason   = true
+
+        approvers = [{ user = "approver@example.com" }]
+      }
+    }
+
     remote_browser_isolation = true
     connections_recording    = true
     key_events               = true

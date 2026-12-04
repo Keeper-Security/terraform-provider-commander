@@ -68,6 +68,30 @@ resource "commander_new_pam_machine" "example" {
       # pam_directory_record = "_REPLACE_WITH_PAM_DIRECTORY_UID_"
     }
 
+    # Access request workflow (optional). Applied with `pam workflow`; needs the
+    # "Can manage workflow settings" enforcement. Times use the time zone of the
+    # host running Commander / Service Mode, reported in the read-only `timezone`.
+    workflow {
+      checkout_needed          = true
+      start_access_on_approval = false
+      require_mfa              = true
+      access_duration          = "2h" # m | h | d
+      allowed_days             = ["mon", "tue", "wed", "thu", "fri"]
+      time_range               = "09:00-17:00"
+
+      request_approval {
+        approvals_needed = 1
+        require_reason   = true
+        require_ticket   = false
+
+        approvers = [
+          { user = "approver@example.com" },
+          # Teams use the team UID. Escalation approvers get requests after escalation_after.
+          { team = "_REPLACE_WITH_TEAM_UID_", escalation = true, escalation_after = "30m" },
+        ]
+      }
+    }
+
     # KeeperAI threat detection (optional). Applied with `pam connection ai`.
     keeper_ai {
       enabled           = true
