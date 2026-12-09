@@ -78,6 +78,7 @@ func (d *PamCloudDataSource) Read(ctx context.Context, req datasource.ReadReques
 	data.FolderLocation = state.FolderLocation
 	data.URL = state.URL
 	data.AccountIdentifier = state.AccountIdentifier
+	data.PamSettings = commonpamcloud.PamSettingsFromRecord(ctx, &rec)
 
 	if err := new_share.MapResponseToModel(rec.UserPermissions, &data.ShareModel); err != nil {
 		resp.Diagnostics.AddError(errSummaryReadPamCloudDataSource, err.Error())

@@ -63,6 +63,41 @@ output "pam_cloud_share" {
 - `folder_location` (String) Folder **UID** or path to store PAM cloud record in your Keeper vault. If not provided, the record will be stored in the root path of vault.
 - `id` (String) The PAM cloud record **UID** assigned by Keeper after create.
 - `notes` (String) **Notes** for this PAM cloud record.
+- `pam_settings` (Attributes) PAM settings of the PAM cloud record. `configuration`, `connection.remote_browser_isolation` and `connection.connections_recording` cannot be read from Commander for cloud records and are always null. (see [below for nested schema](#nestedatt--pam_settings))
 - `share` (Map of String) Mapping of share permissions for this folder or record. For folders, keys can identify either users (**UID** or **email**) or teams (**UID** or **name**). For records, keys can identify users only (**UID** or **email**). Values specify the permission level: `viewer`, `share-manager`, `content-manager`, `content-share-manager`, or `full-manager`. The owner is implicit and never present in this map; the API rejects owner entries.
 - `title` (String) **Title** of the PAM cloud record.
 - `url` (String) **URL** of the cloud resource.
+
+<a id="nestedatt--pam_settings"></a>
+### Nested Schema for `pam_settings`
+
+Read-Only:
+
+- `configuration` (String) PAM configuration **UID** the cloud record is linked to. Required when `pam_settings` is set.
+- `connection` (Attributes) **Connection** settings for the PAM cloud record. Only the settings you set are sent to Commander; a setting you remove is reset to its default. (see [below for nested schema](#nestedatt--pam_settings--connection))
+
+<a id="nestedatt--pam_settings--connection"></a>
+### Nested Schema for `pam_settings.connection`
+
+Read-Only:
+
+- `allow_copy` (Boolean) Can **copy** to clipboard.
+- `allow_file_downloads` (Boolean) Allow **file downloads**.
+- `allow_file_uploads` (Boolean) Allow **file uploads**.
+- `allow_paste` (Boolean) Can **paste** from clipboard.
+- `allow_supply_user` (Boolean) Allow users to **select credentials** from their vault.
+- `allow_url_navigation` (Boolean) Allow **navigation** via direct URL manipulation.
+- `allowed_resource_urls` (Set of String) **Allowed resource URL patterns.**
+- `allowed_urls` (Set of String) **Allowed URL patterns.**
+- `audio_bit_depth` (Number) Audio **bit depth**; must be `8` for **8-bit** or `16` for **16-bit**.
+- `audio_channels` (Number) Number of **audio channels**; must be `1` for **mono** or `2` for **stereo**.
+- `audio_sample_rate` (Number) Audio **sample rate** in Hz (for example `48000`).
+- `auto_fill_credentials` (String) Record UID of **Credentials** attached to the PAM configuration.
+- `auto_fill_targets` (Set of String) **Browser autofill targets.**
+- `clipboard_data_size_limit` (String) Maximum **clipboard data size** allowed for copy/paste. To use default size don't set this field. Valid values are: `256KB`, `1MB`, `10MB`, `50MB`.
+- `connections_recording` (Boolean) **Manage graphical session recording**.
+- `disable_audio` (Boolean) **Disable audio**.
+- `ignore_server_cert` (Boolean) **Ignore Server Certificate**.
+- `key_events` (Boolean) **Manage key events for session recording**.
+- `remote_browser_isolation` (Boolean) Enable **remote browser isolation**.
+- `session_persistence` (String) Session **persistence mode**. Must be one of: `none`, `user`, `resource`.

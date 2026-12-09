@@ -46,6 +46,11 @@ func (r *PamCloudResource) Create(ctx context.Context, req resource.CreateReques
 	}
 	data.Id = types.StringValue(createdRecordUID)
 
+	if err := commonpamcloud.ApplyPamSettings(ctx, r.ApiManager, createdRecordUID, data.PamSettings, nil); err != nil {
+		resp.Diagnostics.AddError(utils.ErrSummaryApplyPamSettingsFailed, err.Error())
+		return
+	}
+
 	if err := new_share.SyncSharePermissions(ctx, r.ApiManager, new_share.CmdNsfShareRecord, createdRecordUID, data.Share, types.MapNull(new_share.ShareEntryAttrType)); err != nil {
 		resp.Diagnostics.AddError(ErrSummaryAddPamCloudRecordFailed, err.Error())
 		return

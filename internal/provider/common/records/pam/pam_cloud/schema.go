@@ -73,6 +73,7 @@ func SharedAttributes() map[string]schema.Attribute {
 // (e.g. pam_cloud) and share-extension attributes separately.
 func SharedDataSourceAttributes() map[string]dschema.Attribute {
 	return map[string]dschema.Attribute{
+		"pam_settings": PamSettingsDataSourceAttribute(),
 		"id": dschema.StringAttribute{
 			Computed:            true,
 			Description:         IDDescription,

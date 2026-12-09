@@ -56,6 +56,11 @@ func (r *PamCloudResource) Update(ctx context.Context, req resource.UpdateReques
 		}
 	}
 
+	if err := commonpamcloud.ApplyPamSettings(ctx, r.ApiManager, recordUID, plan.PamSettings, state.PamSettings); err != nil {
+		resp.Diagnostics.AddError(utils.ErrSummaryApplyPamSettingsFailed, err.Error())
+		return
+	}
+
 	if err := new_share.SyncSharePermissions(ctx, r.ApiManager, new_share.CmdNsfShareRecord, recordUID, plan.Share, state.Share); err != nil {
 		resp.Diagnostics.AddError(ErrSummaryPamCloudRecordUpdateFailed, err.Error())
 		return

@@ -4,6 +4,7 @@
 package pamcloud
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -80,6 +81,7 @@ func MapVaultRecordGetResponseToPamCloudModel(rec *utils.VaultRecordGetResponse,
 
 	state.URL = extractFirstFieldValueByType(rec.Fields, FieldTypeURL)
 	state.AccountIdentifier = extractFirstFieldValueByType(rec.Fields, FieldTypeAccountIdentifier)
+	state.PamSettings = refreshPamSettings(context.Background(), rec, state.PamSettings)
 
 	return diags
 }

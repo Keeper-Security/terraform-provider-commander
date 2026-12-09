@@ -34,6 +34,30 @@ resource "commander_classic_pam_cloud" "full_fields" {
   folder_location    = "_REPLACE_WITH_SHARED_FOLDER_UID_"
 
   # ----------------------------------------------------------------
+  # PAM settings (optional), applied with `pam rbi edit`, so the connection
+  # block takes the same settings as a pam_remote_browser record. Needs a
+  # Commander build where pam rbi edit supports pamCloudResource. Commander
+  # cannot return configuration, remote_browser_isolation or
+  # connections_recording for cloud records; those are kept from state.
+  # ----------------------------------------------------------------
+  pam_settings {
+    configuration = "_REPLACE_WITH_PAM_CONFIGURATION_UID_"
+
+    connection {
+      remote_browser_isolation = true
+      connections_recording    = true
+      key_events               = true
+
+      allow_url_navigation = true
+      allowed_urls         = ["https://console.aws.amazon.com/*"]
+
+      allow_copy                = true
+      allow_paste               = false
+      clipboard_data_size_limit = "10MB"
+    }
+  }
+
+  # ----------------------------------------------------------------
   # Per-user share permissions (optional).
   # Map key = user email. Each value is { can_share, can_edit }.
   # Both flags default to false (view-only).
@@ -63,12 +87,49 @@ resource "commander_classic_pam_cloud" "full_fields" {
 - `account_identifier` (String) **Account identifier** of the cloud resource.
 - `folder_location` (String) Folder **UID** or path to store PAM cloud record in your Keeper vault. If not provided, the record will be stored in the root path of vault.
 - `notes` (String) **Notes** for this PAM cloud record.
+- `pam_settings` (Block, Optional) PAM settings for the PAM cloud record, applied with `pam rbi edit`. The connection settings are the same as `pam_remote_browser_settings` on a remote browser record. Requires a Commander build where `pam rbi edit` supports `pamCloudResource` (Commander pull request #2621). Commander cannot return `configuration`, `remote_browser_isolation` or `connections_recording` for cloud records, so changes to them made outside Terraform are not detected; every other setting is read back. (see [below for nested schema](#nestedblock--pam_settings))
 - `share` (Attributes Map) Mapping of share permissions for this record. Each map **key** is a **user email**; each **value** is an object with `can_share` and `can_edit` booleans. The owner is implicit and never present in this map; the API rejects owner entries. (see [below for nested schema](#nestedatt--share))
 - `url` (String) **URL** of the cloud resource.
 
 ### Read-Only
 
 - `id` (String) The PAM cloud record **UID** assigned by Keeper after create.
+
+<a id="nestedblock--pam_settings"></a>
+### Nested Schema for `pam_settings`
+
+Optional:
+
+- `configuration` (String) PAM configuration **UID** the cloud record is linked to. Required when `pam_settings` is set.
+- `connection` (Block, Optional) **Connection** settings for the PAM cloud record. Only the settings you set are sent to Commander; a setting you remove is reset to its default. (see [below for nested schema](#nestedblock--pam_settings--connection))
+
+<a id="nestedblock--pam_settings--connection"></a>
+### Nested Schema for `pam_settings.connection`
+
+Optional:
+
+- `allow_copy` (Boolean) Can **copy** to clipboard.
+- `allow_file_downloads` (Boolean) Allow **file downloads**.
+- `allow_file_uploads` (Boolean) Allow **file uploads**.
+- `allow_paste` (Boolean) Can **paste** from clipboard.
+- `allow_supply_user` (Boolean) Allow users to **select credentials** from their vault.
+- `allow_url_navigation` (Boolean) Allow **navigation** via direct URL manipulation.
+- `allowed_resource_urls` (Set of String) **Allowed resource URL patterns.**
+- `allowed_urls` (Set of String) **Allowed URL patterns.**
+- `audio_bit_depth` (Number) Audio **bit depth**; must be `8` for **8-bit** or `16` for **16-bit**.
+- `audio_channels` (Number) Number of **audio channels**; must be `1` for **mono** or `2` for **stereo**.
+- `audio_sample_rate` (Number) Audio **sample rate** in Hz (for example `48000`).
+- `auto_fill_credentials` (String) Record UID of **Credentials** attached to the PAM configuration.
+- `auto_fill_targets` (Set of String) **Browser autofill targets.**
+- `clipboard_data_size_limit` (String) Maximum **clipboard data size** allowed for copy/paste. To use default size don't set this field. Valid values are: `256KB`, `1MB`, `10MB`, `50MB`.
+- `connections_recording` (Boolean) **Manage graphical session recording**.
+- `disable_audio` (Boolean) **Disable audio**.
+- `ignore_server_cert` (Boolean) **Ignore Server Certificate**.
+- `key_events` (Boolean) **Manage key events for session recording**.
+- `remote_browser_isolation` (Boolean) Enable **remote browser isolation**.
+- `session_persistence` (String) Session **persistence mode**. Must be one of: `none`, `user`, `resource`.
+
+
 
 <a id="nestedatt--share"></a>
 ### Nested Schema for `share`

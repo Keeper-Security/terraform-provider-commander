@@ -1,0 +1,344 @@
+// Copyright Keeper Security, Inc. 2026
+// SPDX-License-Identifier: MPL-2.0
+
+package pamcloud_test
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"strings"
+	"testing"
+
+	"github.com/Keeper-Security/terraform-provider-commander/internal/provider/api"
+	commonpamcloud "github.com/Keeper-Security/terraform-provider-commander/internal/provider/common/records/pam/pam_cloud"
+	"github.com/Keeper-Security/terraform-provider-commander/internal/provider/utils"
+	"github.com/Keeper-Security/terraform-provider-commander/tests/helpers"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/types"
+)
+
+type (
+	settings   = commonpamcloud.PamSettingsModel
+	connection = commonpamcloud.PamConnectionModel
+)
+
+func nullConn() *connection {
+	nb, ns := types.BoolNull(), types.SetNull(types.StringType)
+	return &connection{
+		RemoteBrowserIsolation: nb, ConnectionsRecording: nb, KeyEvents: nb, AllowUrlNavigation: nb, IgnoreServerCert: nb,
+		AllowedUrls: ns, AllowedResourceUrls: ns, AutoFillTargets: ns, AutoFillCredentials: types.StringNull(),
+		AllowCopy: nb, AllowPaste: nb, ClipboardDataSizeLimit: types.StringNull(), DisableAudio: nb,
+		AudioChannels: types.Int32Null(), AudioBitDepth: types.Int64Null(), AudioSampleRate: types.Int64Null(),
+		SessionPersistence: types.StringNull(), AllowFileUploads: nb, AllowFileDownloads: nb, AllowSupplyUser: nb,
+	}
+}
+
+func with(mut func(c *connection)) *settings {
+	c := nullConn()
+	if mut != nil {
+		mut(c)
+	}
+	return &settings{Configuration: types.StringValue("cfg-uid"), Connection: c}
+}
+
+func set(values ...string) types.Set {
+	elems := make([]attr.Value, 0, len(values))
+	for _, v := range values {
+		elems = append(elems, types.StringValue(v))
+	}
+	return types.SetValueMust(types.StringType, elems)
+}
+
+var (
+	yes = types.BoolValue(true)
+	no  = types.BoolValue(false)
+)
+
+const base = `pam rbi edit --record='rec-uid' --configuration='cfg-uid'`
+
+func TestPamSettingsCommand(t *testing.T) {
+	configOnly := &settings{Configuration: types.StringValue("cfg-uid")}
+	cases := []struct {
+		name        string
+		plan, state *settings
+		want        string
+	}{
+		{"create: only the configured settings are sent",
+			with(func(c *connection) { c.RemoteBrowserIsolation, c.ConnectionsRecording, c.KeyEvents = yes, yes, yes }), nil,
+			base + ` --remote-browser-isolation on --connections-recording on --key-events on`},
+		{"create: unset booleans are not sent (no silent off)",
+			with(func(c *connection) { c.KeyEvents = yes }), nil, base + ` --key-events on`},
+		{"configuration only links the record", configOnly, nil, base},
+		{"empty connection block links the record", with(nil), nil, base},
+		{"unchanged: no command", with(func(c *connection) { c.KeyEvents = yes }), with(func(c *connection) { c.KeyEvents = yes }), ""},
+		{"one setting changed",
+			with(func(c *connection) { c.AllowCopy, c.AllowPaste = no, yes }),
+			with(func(c *connection) { c.AllowCopy, c.AllowPaste = yes, yes }),
+			base + ` --allow-copy off`},
+		{"setting removed: default",
+			with(nil), with(func(c *connection) { c.KeyEvents, c.AllowPaste = yes, no }),
+			base + ` --key-events default --allow-paste default`},
+		{"every boolean",
+			with(func(c *connection) {
+				c.RemoteBrowserIsolation, c.ConnectionsRecording, c.KeyEvents = yes, no, yes
+				c.AllowUrlNavigation, c.IgnoreServerCert, c.AllowFileUploads, c.AllowFileDownloads = yes, no, yes, no
+				c.AllowSupplyUser, c.AllowCopy, c.AllowPaste, c.DisableAudio = yes, no, yes, no
+			}), nil,
+			base + ` --remote-browser-isolation on --connections-recording off --key-events on --allow-url-navigation on` +
+				` --ignore-server-cert off --allow-file-uploads on --allow-file-downloads off --allow-supply-user on` +
+				` --allow-copy off --allow-paste on --disable-audio off`},
+		{"lists, clipboard and persistence",
+			with(func(c *connection) {
+				c.AllowedUrls, c.AllowedResourceUrls = set("https://b.example.com/*", "https://a.example.com/*"), set("https://cdn.example.com/*")
+				c.AutoFillTargets, c.AutoFillCredentials = set("#username", "#password"), types.StringValue("cred-uid")
+				c.ClipboardDataSizeLimit, c.SessionPersistence = types.StringValue("10MB"), types.StringValue("user")
+			}), nil,
+			base + ` --allowed-urls='https://a.example.com/*' --allowed-urls='https://b.example.com/*'` +
+				` --allowed-resource-urls='https://cdn.example.com/*' --autofill-targets='#password' --autofill-targets='#username'` +
+				` --autofill-credentials='cred-uid' --clipboard-buffer-size 10mb --session-persistence user`},
+		{"lists cleared",
+			with(nil), with(func(c *connection) { c.AllowedUrls, c.AutoFillTargets = set("https://a.example.com/*"), set("#x") }),
+			base + ` --allowed-urls='' --autofill-targets=''`},
+		{"clipboard and persistence removed",
+			with(nil), with(func(c *connection) {
+				c.ClipboardDataSizeLimit, c.SessionPersistence = types.StringValue("1MB"), types.StringValue("user")
+			}),
+			base + ` --clipboard-buffer-size default --session-persistence default`},
+		{"audio values are sent when set",
+			with(func(c *connection) {
+				c.AudioChannels, c.AudioBitDepth, c.AudioSampleRate = types.Int32Value(1), types.Int64Value(8), types.Int64Value(48000)
+			}), nil,
+			base + ` --audio-channels 1 --audio-bit-depth 8 --audio-sample-rate 48000`},
+		{"audio values cannot be cleared: nothing is sent",
+			with(nil), with(func(c *connection) { c.AudioChannels = types.Int32Value(2) }), ""},
+		{"configuration changed: relinks, sends the changes",
+			&settings{Configuration: types.StringValue("cfg-2"), Connection: with(func(c *connection) { c.KeyEvents = yes }).Connection},
+			with(func(c *connection) { c.KeyEvents = yes }),
+			`pam rbi edit --record='rec-uid' --configuration='cfg-2'`},
+		{"pam_settings removed, isolation was on: off", nil,
+			with(func(c *connection) { c.RemoteBrowserIsolation = yes }),
+			base + ` --remote-browser-isolation off`},
+		{"pam_settings removed, isolation was off: nothing", nil, with(func(c *connection) { c.RemoteBrowserIsolation = no }), ""},
+		{"neither set: nothing", nil, nil, ""},
+	}
+	for _, c := range cases {
+		if got := commonpamcloud.PamSettingsCommand("rec-uid", c.plan, c.state); got != c.want {
+			t.Errorf("%s:\n got  %q\n want %q", c.name, got, c.want)
+		}
+	}
+}
+
+func newApiManager(t *testing.T, url string, client *http.Client) *api.ApiManager {
+	t.Helper()
+	return &api.ApiManager{ServiceModeUrl: url, ServiceModeApiKey: "k", HttpClient: client, RetryMaxAttempts: 1}
+}
+
+func TestApplyPamSettings_SendsOneCommand(t *testing.T) {
+	var commands []string
+	mock := &helpers.CommandServer{}
+	server := helpers.StartCommandServer(mock, func(cmd string, _ int) (string, interface{}) {
+		commands = append(commands, cmd)
+		return "", nil
+	})
+	defer server.Close()
+	am := newApiManager(t, server.URL, server.Client())
+
+	plan := with(func(c *connection) { c.RemoteBrowserIsolation, c.KeyEvents = yes, yes })
+	if err := commonpamcloud.ApplyPamSettings(context.Background(), am, "rec-uid", plan, nil); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	var edits []string
+	for _, c := range commands {
+		if strings.HasPrefix(c, "pam rbi edit") {
+			edits = append(edits, c)
+		}
+	}
+	if len(edits) != 1 || edits[0] != base+` --remote-browser-isolation on --key-events on` {
+		t.Errorf("expected one pam rbi edit, got %q", edits)
+	}
+
+	commands = nil
+	if err := commonpamcloud.ApplyPamSettings(context.Background(), am, "rec-uid", plan, plan); err != nil || len(commands) != 0 {
+		t.Errorf("unchanged settings must send nothing, got %v (err %v)", commands, err)
+	}
+}
+
+// A Commander build without cloud support rejects the record type; the
+// provider must say what is missing.
+func TestApplyPamSettings_UnsupportedCommanderHint(t *testing.T) {
+	mock := &helpers.CommandServer{}
+	server := helpers.StartCommandServerWithResultHook(mock, nil, func(cmd string, _ int) (int, []byte) {
+		if strings.Contains(cmd, "pam rbi edit") {
+			return http.StatusInternalServerError, []byte(`{"status":"error","error":"Unexpected error: pam rbi edit: Record x of type pamCloudResource cannot be set up for RBI connections. RBI connection records must be of type: pamRemoteBrowser"}`)
+		}
+		return 0, nil
+	})
+	defer server.Close()
+	am := newApiManager(t, server.URL, server.Client())
+
+	err := commonpamcloud.ApplyPamSettings(context.Background(), am, "rec-uid", with(func(c *connection) { c.KeyEvents = yes }), nil)
+	if err == nil || !strings.Contains(err.Error(), "#2621") {
+		t.Fatalf("expected a Commander version hint, got %v", err)
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Read
+// ---------------------------------------------------------------------------
+
+// storedConnection is the pamRemoteBrowserSettings.connection of a cloud record
+// after `pam rbi edit`, captured from Commander.
+const storedConnection = `{"allowFileDownloads": false, "allowFileUploads": true, "allowSupplyUser": true, "allowUrlManipulation": true,
+ "allowedResourceUrlPatterns": "https://cdn.example.com/*", "allowedUrlPatterns": "https://a.example.com/*\nhttps://b.example.com/*",
+ "audioBps": 16, "audioChannels": 2, "audioSampleRate": 44100, "clipboardBufferSize": 1048576, "disableAudio": false,
+ "disableCopy": true, "disablePaste": false, "ignoreInitialSslCert": true, "protocol": "http", "recordingIncludeKeys": true,
+ "sessionPersistence": "user", "httpCredentialsUid": "cred-uid", "autofillConfiguration": "#username\n#password"}`
+
+func record(connectionJSON string) *utils.VaultRecordGetResponse {
+	value := json.RawMessage(`[]`)
+	if connectionJSON != "" {
+		value = json.RawMessage(`[{"connection": ` + connectionJSON + `}]`)
+	}
+	return &utils.VaultRecordGetResponse{
+		Type: "pamCloudResource",
+		Fields: []utils.VaultRecordFieldResponse{
+			{Type: "rbiUrl", Value: json.RawMessage(`["https://console.example.com"]`)},
+			{Type: "accountNumber", Value: json.RawMessage(`["acct-1"]`)},
+			{Type: "pamRemoteBrowserSettings", Value: value},
+		},
+	}
+}
+
+func read(rec *utils.VaultRecordGetResponse, existing *settings) *settings {
+	var state commonpamcloud.PamCloudResourceModel
+	state.PamSettings = existing
+	commonpamcloud.MapVaultRecordGetResponseToPamCloudModel(rec, &state)
+	return state.PamSettings
+}
+
+func eq(t *testing.T, name string, got, want attr.Value) {
+	t.Helper()
+	if !got.Equal(want) {
+		t.Errorf("%s: got %v, want %v", name, got, want)
+	}
+}
+
+func TestRead_Resource_MapsStoredSettings(t *testing.T) {
+	existing := with(func(c *connection) {
+		c.RemoteBrowserIsolation, c.ConnectionsRecording = yes, yes
+		c.KeyEvents, c.AllowUrlNavigation, c.IgnoreServerCert, c.AllowFileUploads, c.AllowSupplyUser = yes, yes, yes, yes, yes
+		c.AllowFileDownloads, c.AllowCopy, c.AllowPaste, c.DisableAudio = no, no, yes, no
+		c.AllowedUrls, c.AllowedResourceUrls = set("https://a.example.com/*", "https://b.example.com/*"), set("https://cdn.example.com/*")
+		c.AutoFillTargets, c.AutoFillCredentials = set("#username", "#password"), types.StringValue("cred-uid")
+		c.ClipboardDataSizeLimit, c.SessionPersistence = types.StringValue("1MB"), types.StringValue("user")
+		c.AudioChannels, c.AudioBitDepth, c.AudioSampleRate = types.Int32Value(2), types.Int64Value(16), types.Int64Value(44100)
+	})
+	got := read(record(storedConnection), existing)
+	if got == nil || got.Connection == nil {
+		t.Fatalf("expected pam_settings, got %+v", got)
+	}
+	c := got.Connection
+	eq(t, "configuration kept from state", got.Configuration, types.StringValue("cfg-uid"))
+	eq(t, "remote_browser_isolation kept (not readable)", c.RemoteBrowserIsolation, yes)
+	eq(t, "connections_recording kept (not readable)", c.ConnectionsRecording, yes)
+	eq(t, "key_events", c.KeyEvents, yes)
+	eq(t, "allow_copy: disableCopy true -> false", c.AllowCopy, no)
+	eq(t, "allow_paste", c.AllowPaste, yes)
+	eq(t, "allowed_urls split on newlines", c.AllowedUrls, set("https://a.example.com/*", "https://b.example.com/*"))
+	eq(t, "auto_fill_targets", c.AutoFillTargets, set("#username", "#password"))
+	eq(t, "auto_fill_credentials", c.AutoFillCredentials, types.StringValue("cred-uid"))
+	eq(t, "clipboard 1048576 bytes", c.ClipboardDataSizeLimit, types.StringValue("1MB"))
+	eq(t, "session_persistence", c.SessionPersistence, types.StringValue("user"))
+	eq(t, "audio_sample_rate", c.AudioSampleRate, types.Int64Value(44100))
+}
+
+// Settings the configuration leaves unset must not appear as drift while
+// Commander reports its defaults for them.
+func TestRead_Resource_UnsetSettingsStayNull(t *testing.T) {
+	existing := with(func(c *connection) { c.KeyEvents = yes })
+	got := read(record(`{"protocol": "http", "recordingIncludeKeys": true}`), existing)
+	c := got.Connection
+	eq(t, "key_events read", c.KeyEvents, yes)
+	for name, v := range map[string]attr.Value{
+		"allow_copy": c.AllowCopy, "allow_paste": c.AllowPaste, "allow_url_navigation": c.AllowUrlNavigation,
+		"ignore_server_cert": c.IgnoreServerCert, "allow_file_uploads": c.AllowFileUploads, "disable_audio": c.DisableAudio,
+		"allow_supply_user": c.AllowSupplyUser, "allowed_urls": c.AllowedUrls, "auto_fill_targets": c.AutoFillTargets,
+		"auto_fill_credentials": c.AutoFillCredentials, "clipboard_data_size_limit": c.ClipboardDataSizeLimit,
+		"session_persistence": c.SessionPersistence, "audio_channels": c.AudioChannels,
+	} {
+		if !v.IsNull() {
+			t.Errorf("%s: expected null (unset, Commander default), got %v", name, v)
+		}
+	}
+}
+
+// A value changed outside Terraform on a setting the configuration sets shows as drift.
+func TestRead_Resource_DetectsDrift(t *testing.T) {
+	existing := with(func(c *connection) { c.KeyEvents, c.AllowCopy = yes, yes })
+	got := read(record(`{"protocol": "http", "recordingIncludeKeys": false, "disableCopy": true}`), existing)
+	eq(t, "key_events drift true -> false", got.Connection.KeyEvents, no)
+	eq(t, "allow_copy drift true -> false", got.Connection.AllowCopy, no)
+}
+
+func TestRead_Resource_EmptyFieldShowsConfiguredValuesAsDrift(t *testing.T) {
+	existing := with(func(c *connection) { c.RemoteBrowserIsolation, c.KeyEvents = yes, yes })
+	got := read(record(""), existing)
+	eq(t, "key_events removed in the vault", got.Connection.KeyEvents, types.BoolNull())
+	eq(t, "remote_browser_isolation still kept", got.Connection.RemoteBrowserIsolation, yes)
+}
+
+func TestRead_Resource_NoPamSettingsInStateStaysNil(t *testing.T) {
+	if got := read(record(storedConnection), nil); got != nil {
+		t.Errorf("a record configured elsewhere must not add pam_settings to state, got %+v", got)
+	}
+	configOnly := &settings{Configuration: types.StringValue("cfg-uid")}
+	if got := read(record(storedConnection), configOnly); got.Connection != nil {
+		t.Errorf("a missing connection block must stay missing, got %+v", got.Connection)
+	}
+}
+
+func TestRead_DataSource(t *testing.T) {
+	got := commonpamcloud.PamSettingsFromRecord(context.Background(), record(storedConnection))
+	if got == nil || got.Connection == nil {
+		t.Fatalf("expected settings, got %+v", got)
+	}
+	eq(t, "configuration unknown -> null", got.Configuration, types.StringNull())
+	eq(t, "remote_browser_isolation unknown -> null", got.Connection.RemoteBrowserIsolation, types.BoolNull())
+	eq(t, "connections_recording unknown -> null", got.Connection.ConnectionsRecording, types.BoolNull())
+	eq(t, "key_events", got.Connection.KeyEvents, yes)
+	eq(t, "allow_copy reported as stored", got.Connection.AllowCopy, no)
+	eq(t, "allowed_urls", got.Connection.AllowedUrls, set("https://a.example.com/*", "https://b.example.com/*"))
+
+	if got := commonpamcloud.PamSettingsFromRecord(context.Background(), record("")); got != nil {
+		t.Errorf("empty field: expected nil, got %+v", got)
+	}
+	sparse := commonpamcloud.PamSettingsFromRecord(context.Background(), record(`{"protocol": "http"}`))
+	eq(t, "empty list reported as null", sparse.Connection.AllowedUrls, types.SetNull(types.StringType))
+}
+
+func TestSchema_NoHiddenDefaults(t *testing.T) {
+	block := commonpamcloud.PamSettingsBlock()
+	conn, ok := block.Blocks["connection"].(schema.SingleNestedBlock)
+	if !ok {
+		t.Fatal("expected a connection block")
+	}
+	for _, name := range []string{"audio_channels", "audio_bit_depth", "audio_sample_rate", "session_persistence"} {
+		a, ok := conn.Attributes[name]
+		if !ok {
+			t.Fatalf("%s missing", name)
+		}
+		if a.IsComputed() {
+			t.Errorf("%s must not be computed: an unset value is not sent to Commander", name)
+		}
+	}
+	for _, name := range []string{"configuration", "workflow"} {
+		if _, ok := conn.Attributes[name]; ok {
+			t.Errorf("connection must not have %s", name)
+		}
+	}
+	if _, ok := block.Attributes["configuration"]; !ok {
+		t.Error("pam_settings must have configuration")
+	}
+}

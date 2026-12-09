@@ -23,5 +23,8 @@ func (r *PamCloudResource) Schema(ctx context.Context, req resource.SchemaReques
 			commonpamcloud.SharedAttributes(),
 			classic_share.ResourceShareAttribute(),
 		),
+		Blocks: map[string]schema.Block{
+			"pam_settings": commonpamcloud.PamSettingsBlock(),
+		},
 	}
 }

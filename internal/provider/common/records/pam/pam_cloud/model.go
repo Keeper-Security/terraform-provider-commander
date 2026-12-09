@@ -16,4 +16,6 @@ type PamCloudResourceModel struct {
 
 	URL               types.String `tfsdk:"url"`
 	AccountIdentifier types.String `tfsdk:"account_identifier"`
+
+	PamSettings *PamSettingsModel `tfsdk:"pam_settings"`
 }
