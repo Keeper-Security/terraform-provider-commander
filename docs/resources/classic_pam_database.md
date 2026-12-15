@@ -110,6 +110,7 @@ resource "commander_classic_pam_database" "with_pam_settings" {
       elevate                 = true
       elevation_method        = "group" # group | role
       elevation_string        = "sudo"  # group or role to elevate to
+      elevation_expiry        = "1h"    # 5m to 365d, e.g. 30m, 2h, 1d12h30m; needs elevate = true
       base_distinguished_name = "OU=Users,DC=corp,DC=example"
 
       # For domain accounts, set ephemeral_account_type = "domain" and the
@@ -375,6 +376,7 @@ Optional:
 - `base_distinguished_name` (String) **Base distinguished name** (DN) used for directory accounts.
 - `create_ephemeral` (Boolean) Whether an **ephemeral account** is created for each session.
 - `elevate` (Boolean) Whether the account is **elevated** for the session.
+- `elevation_expiry` (String) How long the **elevated privilege** lasts, for example `30m`, `2h`, `1d` or `1d12h30m` (`<n>d<n>h<n>m`, or a whole number of minutes), from `5m` to `365d`. Requires `elevate` to be `true`. When a workflow is configured, the workflow access time takes precedence.
 - `elevation_method` (String) How the account is **elevated**. Valid values are: `group`, `role`.
 - `elevation_string` (String) **Group or role** the account is elevated to, matching `elevation_method`.
 - `ephemeral_account_type` (String) Type of **ephemeral account**. Valid values are: `linux`, `mac`, `windows`, `domain`.

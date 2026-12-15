@@ -34,8 +34,9 @@ resource "commander_classic_pam_cloud" "full_fields" {
   folder_location    = "_REPLACE_WITH_SHARED_FOLDER_UID_"
 
   # ----------------------------------------------------------------
-  # PAM settings (optional), applied with `pam rbi edit`, so the connection
-  # block takes the same settings as a pam_remote_browser record. Needs a
+  # PAM settings (optional). The connection block takes the same settings as
+  # a pam_remote_browser record and is applied with `pam rbi edit`; the jit
+  # block is applied with `pam connection jit`. Needs a
   # Commander build where pam rbi edit supports pamCloudResource. Commander
   # cannot return configuration, remote_browser_isolation or
   # connections_recording for cloud records; those are kept from state.
@@ -54,6 +55,13 @@ resource "commander_classic_pam_cloud" "full_fields" {
       allow_copy                = true
       allow_paste               = false
       clipboard_data_size_limit = "10MB"
+    }
+
+    jit {
+      elevate          = true
+      elevation_method = "group" # group | role
+      elevation_string = "_REPLACE_WITH_GROUP_OR_ROLE_"
+      elevation_expiry = "1h" # 5m to 365d, e.g. 30m, 2h, 1d12h30m; needs elevate = true
     }
   }
 
@@ -102,6 +110,7 @@ Optional:
 
 - `configuration` (String) PAM configuration **UID** the cloud record is linked to. Required when `pam_settings` is set.
 - `connection` (Block, Optional) **Connection** settings for the PAM cloud record. Only the settings you set are sent to Commander; a setting you remove is reset to its default. (see [below for nested schema](#nestedblock--pam_settings--connection))
+- `jit` (Block, Optional) **Just-In-Time (JIT)** access settings for the PAM record. Requires `configuration` to be set. (see [below for nested schema](#nestedblock--pam_settings--jit))
 
 <a id="nestedblock--pam_settings--connection"></a>
 ### Nested Schema for `pam_settings.connection`
@@ -128,6 +137,21 @@ Optional:
 - `key_events` (Boolean) **Manage key events for session recording**.
 - `remote_browser_isolation` (Boolean) Enable **remote browser isolation**.
 - `session_persistence` (String) Session **persistence mode**. Must be one of: `none`, `user`, `resource`.
+
+
+<a id="nestedblock--pam_settings--jit"></a>
+### Nested Schema for `pam_settings.jit`
+
+Optional:
+
+- `base_distinguished_name` (String) **Base distinguished name** (DN) used for directory accounts.
+- `create_ephemeral` (Boolean) Whether an **ephemeral account** is created for each session.
+- `elevate` (Boolean) Whether the account is **elevated** for the session.
+- `elevation_expiry` (String) How long the **elevated privilege** lasts, for example `30m`, `2h`, `1d` or `1d12h30m` (`<n>d<n>h<n>m`, or a whole number of minutes), from `5m` to `365d`. Requires `elevate` to be `true`. When a workflow is configured, the workflow access time takes precedence.
+- `elevation_method` (String) How the account is **elevated**. Valid values are: `group`, `role`.
+- `elevation_string` (String) **Group or role** the account is elevated to, matching `elevation_method`.
+- `ephemeral_account_type` (String) Type of **ephemeral account**. Valid values are: `linux`, `mac`, `windows`, `domain`.
+- `pam_directory_record` (String) **UID** of the `pamDirectory` record (Active Directory or OpenLDAP) used for domain ephemeral accounts. Required when `ephemeral_account_type` is `domain`, and only allowed then.
 
 
 

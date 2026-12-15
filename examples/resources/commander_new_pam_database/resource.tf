@@ -86,6 +86,7 @@ resource "commander_new_pam_database" "with_pam_settings" {
       elevate                 = true
       elevation_method        = "group" # group | role
       elevation_string        = "sudo"  # group or role to elevate to
+      elevation_expiry        = "1h"    # 5m to 365d, e.g. 30m, 2h, 1d12h30m; needs elevate = true
       base_distinguished_name = "OU=Users,DC=corp,DC=example"
 
       # For domain accounts, set ephemeral_account_type = "domain" and the

@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/Keeper-Security/terraform-provider-commander/internal/provider/common/new_share"
+	commonpamrecords "github.com/Keeper-Security/terraform-provider-commander/internal/provider/common/records/pam"
 	commonpamcloud "github.com/Keeper-Security/terraform-provider-commander/internal/provider/common/records/pam/pam_cloud"
 	commonrecordsutils "github.com/Keeper-Security/terraform-provider-commander/internal/provider/common/records/utils"
 	"github.com/Keeper-Security/terraform-provider-commander/internal/provider/utils"
@@ -79,6 +80,21 @@ func (d *PamCloudDataSource) Read(ctx context.Context, req datasource.ReadReques
 	data.URL = state.URL
 	data.AccountIdentifier = state.AccountIdentifier
 	data.PamSettings = commonpamcloud.PamSettingsFromRecord(ctx, &rec)
+
+	// JIT settings are not on the record; read them with `pam connection jit --show`.
+	// The configuration cannot be read for a cloud record, so Commander resolves it.
+	jit, err := commonpamrecords.ReadJitSettings(ctx, d.ApiManager, recordUID, "")
+	if err != nil {
+		// A record without a PAM configuration link has no JIT settings to read.
+		if !commonpamrecords.IsNotLinkedError(err) {
+			resp.Diagnostics.AddWarning(utils.ErrSummaryReadPamJitSettingsFailed, err.Error())
+		}
+	} else if jit != nil {
+		if data.PamSettings == nil {
+			data.PamSettings = commonpamcloud.EmptyPamSettings()
+		}
+		data.PamSettings.Jit = jit
+	}
 
 	if err := new_share.MapResponseToModel(rec.UserPermissions, &data.ShareModel); err != nil {
 		resp.Diagnostics.AddError(errSummaryReadPamCloudDataSource, err.Error())

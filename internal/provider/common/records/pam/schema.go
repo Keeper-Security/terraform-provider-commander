@@ -167,6 +167,12 @@ func CommonPamSettingsJitSchema() map[string]schema.Attribute {
 				utils.StringMinLengthValidator("Elevation String", 1, true),
 			},
 		},
+		"elevation_expiry": schema.StringAttribute{
+			Optional:            true,
+			Description:         PamSettingsJitElevationExpiryDescription,
+			MarkdownDescription: PamSettingsJitElevationExpiryMarkdownDescription,
+			Validators:          []validator.String{ElevationExpiryValidator()},
+		},
 		"base_distinguished_name": schema.StringAttribute{
 			Optional:            true,
 			Description:         PamSettingsJitBaseDistinguishedNameDescription,
@@ -1165,7 +1171,7 @@ func CommonPamSettingsBlock(allowedProtocols []string) schema.SingleNestedBlock 
 				Description:         PamSettingsJitDescription,
 				MarkdownDescription: PamSettingsJitMarkdownDescription,
 				Attributes:          CommonPamSettingsJitSchema(),
-				Validators:          []validator.Object{JitDomainDirectoryValidator()},
+				Validators:          JitValidators(),
 			},
 		},
 	}

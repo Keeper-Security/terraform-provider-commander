@@ -75,6 +75,7 @@ Read-Only:
 
 - `configuration` (String) PAM configuration **UID** the cloud record is linked to. Required when `pam_settings` is set.
 - `connection` (Attributes) **Connection** settings for the PAM cloud record. Only the settings you set are sent to Commander; a setting you remove is reset to its default. (see [below for nested schema](#nestedatt--pam_settings--connection))
+- `jit` (Attributes) **Just-In-Time (JIT)** access settings for the PAM record. Requires `configuration` to be set. (see [below for nested schema](#nestedatt--pam_settings--jit))
 
 <a id="nestedatt--pam_settings--connection"></a>
 ### Nested Schema for `pam_settings.connection`
@@ -101,3 +102,18 @@ Read-Only:
 - `key_events` (Boolean) **Manage key events for session recording**.
 - `remote_browser_isolation` (Boolean) Enable **remote browser isolation**.
 - `session_persistence` (String) Session **persistence mode**. Must be one of: `none`, `user`, `resource`.
+
+
+<a id="nestedatt--pam_settings--jit"></a>
+### Nested Schema for `pam_settings.jit`
+
+Read-Only:
+
+- `base_distinguished_name` (String) **Base distinguished name** (DN) used for directory accounts.
+- `create_ephemeral` (Boolean) Whether an **ephemeral account** is created for each session.
+- `elevate` (Boolean) Whether the account is **elevated** for the session.
+- `elevation_expiry` (String) How long the **elevated privilege** lasts, for example `30m`, `2h`, `1d` or `1d12h30m` (`<n>d<n>h<n>m`, or a whole number of minutes), from `5m` to `365d`. Requires `elevate` to be `true`. When a workflow is configured, the workflow access time takes precedence.
+- `elevation_method` (String) How the account is **elevated**. Valid values are: `group`, `role`.
+- `elevation_string` (String) **Group or role** the account is elevated to, matching `elevation_method`.
+- `ephemeral_account_type` (String) Type of **ephemeral account**. Valid values are: `linux`, `mac`, `windows`, `domain`.
+- `pam_directory_record` (String) **UID** of the `pamDirectory` record (Active Directory or OpenLDAP) used for domain ephemeral accounts. Required when `ephemeral_account_type` is `domain`, and only allowed then.

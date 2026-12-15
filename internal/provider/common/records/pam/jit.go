@@ -46,6 +46,7 @@ const (
 	jitLabelElevate               = "Elevate"
 	jitLabelElevationMethod       = "Elevation Method"
 	jitLabelElevationString       = "Elevation String"
+	jitLabelElevationExpiry       = "Elevation Expiry"
 	jitLabelBaseDistinguishedName = "Base Distinguished Name"
 	jitLabelEphemeralAccountType  = "Ephemeral Account Type"
 	jitLabelPamDirectory          = "PAM Directory"
@@ -59,6 +60,7 @@ func nullJit() *CommonPamSettingsJitResourceModel {
 		Elevate:               types.BoolNull(),
 		ElevationMethod:       types.StringNull(),
 		ElevationString:       types.StringNull(),
+		ElevationExpiry:       types.StringNull(),
 		BaseDistinguishedName: types.StringNull(),
 		EphemeralAccountType:  types.StringNull(),
 		PamDirectoryRecord:    types.StringNull(),
@@ -72,7 +74,7 @@ func isSet(v attr.Value) bool {
 // jitValues lists the attributes of a jit block in a fixed order.
 func jitValues(j *CommonPamSettingsJitResourceModel) []attr.Value {
 	return []attr.Value{
-		j.CreateEphemeral, j.Elevate, j.ElevationMethod, j.ElevationString,
+		j.CreateEphemeral, j.Elevate, j.ElevationMethod, j.ElevationString, j.ElevationExpiry,
 		j.BaseDistinguishedName, j.EphemeralAccountType, j.PamDirectoryRecord,
 	}
 }
@@ -136,12 +138,15 @@ func configurationLinked(statePamSettings *CommonPamSettingsFieldResourceModel, 
 		statePamSettings.Configuration.ValueString() == configuration
 }
 
+// pamJitBaseCommand builds `pam connection jit '<uid>' [--configuration=...]`.
+// An empty configuration is omitted: Commander then uses the record's only
+// PAM configuration link (and asks for --configuration when there are several).
 func pamJitBaseCommand(recordUID, configuration string) []string {
-	return []string{
-		utils.CmdPamConnectionJit,
-		fmt.Sprintf("'%s'", recordUID),
-		utils.FlagArg(utils.FlagConfiguration, configuration),
+	parts := []string{utils.CmdPamConnectionJit, fmt.Sprintf("'%s'", recordUID)}
+	if configuration != "" {
+		parts = append(parts, utils.FlagArg(utils.FlagConfiguration, configuration))
 	}
+	return parts
 }
 
 // buildPamJitRemoveCommand builds `pam connection jit ... --remove`.
@@ -167,6 +172,7 @@ func buildPamJitSetCommand(recordUID, configuration string, j *CommonPamSettings
 	appendBool(utils.FlagElevate, j.Elevate)
 	appendString(utils.FlagElevationMethod, j.ElevationMethod)
 	appendString(utils.FlagElevationString, j.ElevationString)
+	appendString(utils.FlagElevationExpiry, j.ElevationExpiry)
 	appendString(utils.FlagBaseDistinguishedName, j.BaseDistinguishedName)
 	appendString(utils.FlagEphemeralAccountType, j.EphemeralAccountType)
 	appendString(utils.FlagPamDirectoryRecord, j.PamDirectoryRecord)
@@ -186,6 +192,16 @@ func pamJitCommands(recordUID, configuration string, plan, state *CommonPamSetti
 	}
 	return append(commands, buildPamJitSetCommand(recordUID, configuration, plan))
 }
+
+// ApplyJitSettings writes (or removes) the JIT settings of a record, for
+// resources that do not use ApplyPamSettings (PAM Cloud). The record must
+// already be linked to configuration.
+func ApplyJitSettings(ctx context.Context, apiManager *api.ApiManager, recordUID, configuration string, plan, state *CommonPamSettingsJitResourceModel) error {
+	return applyPamJitSettings(ctx, apiManager, recordUID, configuration, plan, state)
+}
+
+// JitConfigured reports whether the jit block is present with a value set.
+func JitConfigured(j *CommonPamSettingsJitResourceModel) bool { return jitConfigured(j) }
 
 // applyPamJitSettings writes (or removes) the JIT settings of a record.
 func applyPamJitSettings(ctx context.Context, apiManager *api.ApiManager, recordUID, configuration string, plan, state *CommonPamSettingsJitResourceModel) error {
@@ -252,6 +268,8 @@ func parseJitShowLines(lines []string) *CommonPamSettingsJitResourceModel {
 			result.ElevationMethod = utils.StringOrNull(value)
 		case jitLabelElevationString:
 			result.ElevationString = utils.StringOrNull(value)
+		case jitLabelElevationExpiry:
+			result.ElevationExpiry = parsePrintedElevationExpiry(value)
 		case jitLabelBaseDistinguishedName:
 			result.BaseDistinguishedName = utils.StringOrNull(value)
 		case jitLabelEphemeralAccountType:
@@ -308,6 +326,15 @@ func ReadJitSettings(ctx context.Context, apiManager *api.ApiManager, recordUID,
 	return parseJitShowLines(lines), nil
 }
 
+// jitNotLinked is part of Commander's error for a record with no PAM configuration link.
+const jitNotLinked = "not set up for connections"
+
+// IsNotLinkedError reports whether err says the record has no PAM
+// configuration link, so there are no JIT settings to read.
+func IsNotLinkedError(err error) bool {
+	return err != nil && strings.Contains(err.Error(), jitNotLinked)
+}
+
 // RefreshJitSettings re-reads the JIT settings of a resource whose state has a
 // jit block. It skips the extra command when state has no JIT settings. When
 // the vault has none, it returns a jit block with null values so the plan shows
@@ -323,6 +350,7 @@ func RefreshJitSettings(ctx context.Context, apiManager *api.ApiManager, recordU
 	if remote == nil {
 		return nullJit(), nil
 	}
+	remote.ElevationExpiry = keepEquivalentExpiry(remote.ElevationExpiry, existing.ElevationExpiry)
 	return remote, nil
 }
 

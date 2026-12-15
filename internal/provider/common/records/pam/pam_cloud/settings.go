@@ -43,8 +43,9 @@ import (
 
 // PamSettingsModel maps pam_settings on PAM Cloud records.
 type PamSettingsModel struct {
-	Configuration types.String        `tfsdk:"configuration"`
-	Connection    *PamConnectionModel `tfsdk:"connection"`
+	Configuration types.String                                  `tfsdk:"configuration"`
+	Connection    *PamConnectionModel                           `tfsdk:"connection"`
+	Jit           *pamrecords.CommonPamSettingsJitResourceModel `tfsdk:"jit"`
 }
 
 // PamConnectionModel maps pam_settings.connection: the remote browser
@@ -118,6 +119,12 @@ func PamSettingsBlock() schema.SingleNestedBlock {
 				MarkdownDescription: PamSettingsConnectionMarkdownDescription,
 				Attributes:          connectionAttributes(),
 			},
+			"jit": schema.SingleNestedBlock{
+				Description:         pamrecords.PamSettingsJitDescription,
+				MarkdownDescription: pamrecords.PamSettingsJitMarkdownDescription,
+				Attributes:          pamrecords.CommonPamSettingsJitSchema(),
+				Validators:          pamrecords.JitValidators(),
+			},
 		},
 	}
 }
@@ -138,6 +145,7 @@ func PamSettingsDataSourceAttribute() dschema.SingleNestedAttribute {
 				MarkdownDescription: PamSettingsConnectionMarkdownDescription,
 				Attributes:          pamremotebrowser.ConnectionDataSourceAttributes(),
 			},
+			"jit": pamrecords.PamSettingsJitDataSourceAttribute(),
 		},
 	}
 }
@@ -312,21 +320,58 @@ func PamSettingsCommand(recordUID string, plan, state *PamSettingsModel) string 
 // `pam rbi edit` does not support.
 const cloudCommandUnsupported = "cannot be set up for RBI connections"
 
-// ApplyPamSettings applies pam_settings to a PAM Cloud record.
+// ApplyPamSettings applies pam_settings to a PAM Cloud record: the connection
+// settings (and the configuration link) with `pam rbi edit`, then the JIT
+// settings with `pam connection jit`, which needs the configuration link.
 func ApplyPamSettings(ctx context.Context, apiManager *api.ApiManager, recordUID string, plan, state *PamSettingsModel) error {
-	command := PamSettingsCommand(recordUID, plan, state)
-	if command == "" {
+	if command := PamSettingsCommand(recordUID, plan, state); command != "" {
+		if _, err := apiManager.ExecuteCommand(ctx, command, utils.ErrSummaryApplyPamSettingsFailed); err != nil {
+			if strings.Contains(err.Error(), cloudCommandUnsupported) {
+				return fmt.Errorf("%w\n\nThis Commander version does not support pam_settings on PAM Cloud records: "+
+					"pam rbi edit accepts pamCloudResource only in Commander builds that include the cloud support change "+
+					"(Commander pull request #2621, released in 18.1.13)", err)
+			}
+			return err
+		}
+	}
+	return applyJit(ctx, apiManager, recordUID, plan, state)
+}
+
+// jitOf returns the jit block of m, or nil.
+func jitOf(m *PamSettingsModel) *pamrecords.CommonPamSettingsJitResourceModel {
+	if m == nil {
 		return nil
 	}
-	if _, err := apiManager.ExecuteCommand(ctx, command, utils.ErrSummaryApplyPamSettingsFailed); err != nil {
-		if strings.Contains(err.Error(), cloudCommandUnsupported) {
-			return fmt.Errorf("%w\n\nThis Commander version does not support pam_settings on PAM Cloud records: "+
-				"pam rbi edit accepts pamCloudResource only in Commander builds that include the cloud support change "+
-				"(Commander pull request #2621)", err)
-		}
-		return err
+	return m.Jit
+}
+
+// jitChange decides what to do with the JIT settings: the configuration to run
+// `pam connection jit` against and the state to compare with. run is false
+// when nothing needs to be sent. A changed configuration starts from nothing,
+// because the settings belong to the configuration link.
+func jitChange(plan, state *PamSettingsModel) (configuration string, planJit, stateJit *pamrecords.CommonPamSettingsJitResourceModel, run bool) {
+	planJit, stateJit = jitOf(plan), jitOf(state)
+	configuration = configurationOf(plan)
+	if plan == nil {
+		// pam_settings removed: remove the JIT settings from the old link.
+		configuration = configurationOf(state)
+		return configuration, nil, stateJit, pamrecords.JitConfigured(stateJit) && configuration != ""
 	}
-	return nil
+	if configuration == "" {
+		return "", planJit, stateJit, false
+	}
+	if configurationOf(state) != configuration {
+		return configuration, planJit, nil, pamrecords.JitConfigured(planJit)
+	}
+	return configuration, planJit, stateJit, pamrecords.JitSettingsNeedApply(planJit, stateJit)
+}
+
+func applyJit(ctx context.Context, apiManager *api.ApiManager, recordUID string, plan, state *PamSettingsModel) error {
+	configuration, planJit, stateJit, run := jitChange(plan, state)
+	if !run {
+		return nil
+	}
+	return pamrecords.ApplyJitSettings(ctx, apiManager, recordUID, configuration, planJit, stateJit)
 }
 
 // ---------------------------------------------------------------------------
@@ -442,7 +487,8 @@ func refreshPamSettings(ctx context.Context, rec *utils.VaultRecordGetResponse, 
 	if existing == nil {
 		return nil
 	}
-	out := &PamSettingsModel{Configuration: existing.Configuration}
+	// The JIT settings are not on the record: the resource read refreshes them.
+	out := &PamSettingsModel{Configuration: existing.Configuration, Jit: existing.Jit}
 	if existing.Connection != nil {
 		remote := remoteConnection(ctx, rec)
 		if remote == nil {
@@ -468,4 +514,10 @@ func PamSettingsFromRecord(ctx context.Context, rec *utils.VaultRecordGetRespons
 		}
 	}
 	return &PamSettingsModel{Configuration: types.StringNull(), Connection: remote}
+}
+
+// EmptyPamSettings returns pam_settings with every value null, for a data
+// source whose record has settings that are not stored on the record itself.
+func EmptyPamSettings() *PamSettingsModel {
+	return &PamSettingsModel{Configuration: types.StringNull()}
 }

@@ -382,6 +382,9 @@ const (
 	PamSettingsJitElevationStringDescription         = "Group or role the account is elevated to, matching elevation_method."
 	PamSettingsJitElevationStringMarkdownDescription = "**Group or role** the account is elevated to, matching `elevation_method`."
 
+	PamSettingsJitElevationExpiryDescription         = "How long the elevated privilege lasts, for example 30m, 2h, 1d or 1d12h30m (<n>d<n>h<n>m, or a whole number of minutes), from 5m to 365d. Requires elevate to be true. When a workflow is configured, the workflow access time takes precedence."
+	PamSettingsJitElevationExpiryMarkdownDescription = "How long the **elevated privilege** lasts, for example `30m`, `2h`, `1d` or `1d12h30m` (`<n>d<n>h<n>m`, or a whole number of minutes), from `5m` to `365d`. Requires `elevate` to be `true`. When a workflow is configured, the workflow access time takes precedence."
+
 	PamSettingsJitBaseDistinguishedNameDescription         = "Base distinguished name (DN) used for directory accounts."
 	PamSettingsJitBaseDistinguishedNameMarkdownDescription = "**Base distinguished name** (DN) used for directory accounts."
 

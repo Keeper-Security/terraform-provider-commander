@@ -6,11 +6,13 @@ package pamcloud_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strings"
 	"testing"
 
 	"github.com/Keeper-Security/terraform-provider-commander/internal/provider/api"
+	pamrecords "github.com/Keeper-Security/terraform-provider-commander/internal/provider/common/records/pam"
 	commonpamcloud "github.com/Keeper-Security/terraform-provider-commander/internal/provider/common/records/pam/pam_cloud"
 	"github.com/Keeper-Security/terraform-provider-commander/internal/provider/utils"
 	"github.com/Keeper-Security/terraform-provider-commander/tests/helpers"
@@ -340,5 +342,153 @@ func TestSchema_NoHiddenDefaults(t *testing.T) {
 	}
 	if _, ok := block.Attributes["configuration"]; !ok {
 		t.Error("pam_settings must have configuration")
+	}
+}
+
+// ---------------------------------------------------------------------------
+// JIT
+// ---------------------------------------------------------------------------
+
+func jit(mut func(j *pamrecords.CommonPamSettingsJitResourceModel)) *pamrecords.CommonPamSettingsJitResourceModel {
+	j := &pamrecords.CommonPamSettingsJitResourceModel{
+		CreateEphemeral: types.BoolNull(), Elevate: types.BoolNull(), ElevationMethod: types.StringNull(),
+		ElevationString: types.StringNull(), BaseDistinguishedName: types.StringNull(),
+		EphemeralAccountType: types.StringNull(), PamDirectoryRecord: types.StringNull(),
+	}
+	if mut != nil {
+		mut(j)
+	}
+	return j
+}
+
+func withJit(cfg string, j *pamrecords.CommonPamSettingsJitResourceModel) *settings {
+	s := with(nil)
+	s.Configuration = types.StringValue(cfg)
+	s.Jit = j
+	return s
+}
+
+func elevateGroup(j *pamrecords.CommonPamSettingsJitResourceModel) {
+	j.Elevate, j.ElevationMethod, j.ElevationString = yes, types.StringValue("group"), types.StringValue("wheel")
+}
+
+// applyCommands runs ApplyPamSettings against a mock Service Mode and returns
+// the commands it sent, in order.
+func applyCommands(t *testing.T, plan, state *settings) []string {
+	t.Helper()
+	var commands []string
+	server := helpers.StartCommandServer(&helpers.CommandServer{}, func(cmd string, _ int) (string, interface{}) {
+		commands = append(commands, cmd)
+		return "", nil
+	})
+	defer server.Close()
+	am := newApiManager(t, server.URL, server.Client())
+	if err := commonpamcloud.ApplyPamSettings(context.Background(), am, "rec-uid", plan, state); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	return commands
+}
+
+func TestApplyPamSettings_Jit(t *testing.T) {
+	const link = `pam rbi edit --record='rec-uid' --configuration='cfg-uid'`
+	const jitBase = `pam connection jit 'rec-uid' --configuration='cfg-uid'`
+	const jitSet = jitBase + ` --elevate true --elevation-method='group' --elevation-string='wheel'`
+	withElevation := jit(elevateGroup)
+
+	cases := []struct {
+		name        string
+		plan, state *settings
+		want        []string
+	}{
+		{"create: links the record, then sets JIT", withJit("cfg-uid", withElevation), nil, []string{link, jitSet}},
+		{"create without jit: only the link", withJit("cfg-uid", nil), nil, []string{link}},
+		{"unchanged: nothing", withJit("cfg-uid", withElevation), withJit("cfg-uid", withElevation), nil},
+		{"jit changed: only JIT is sent",
+			withJit("cfg-uid", jit(func(j *pamrecords.CommonPamSettingsJitResourceModel) {
+				elevateGroup(j)
+				j.ElevationString = types.StringValue("admins")
+			})),
+			withJit("cfg-uid", withElevation),
+			[]string{jitBase + ` --elevate true --elevation-method='group' --elevation-string='admins'`}},
+		{"value cleared: remove, then set what is left",
+			withJit("cfg-uid", jit(func(j *pamrecords.CommonPamSettingsJitResourceModel) { j.Elevate = yes })),
+			withJit("cfg-uid", withElevation),
+			[]string{jitBase + ` --remove`, jitBase + ` --elevate true`}},
+		{"jit block removed", withJit("cfg-uid", nil), withJit("cfg-uid", withElevation), []string{jitBase + ` --remove`}},
+		{"jit block with no values is a removed block",
+			withJit("cfg-uid", jit(nil)), withJit("cfg-uid", withElevation), []string{jitBase + ` --remove`}},
+		{"pam_settings removed: JIT removed from the old link", nil, withJit("cfg-uid", withElevation), []string{jitBase + ` --remove`}},
+		{"configuration changed: relink, then set JIT again",
+			withJit("cfg-2", withElevation), withJit("cfg-uid", withElevation),
+			[]string{`pam rbi edit --record='rec-uid' --configuration='cfg-2'`,
+				`pam connection jit 'rec-uid' --configuration='cfg-2' --elevate true --elevation-method='group' --elevation-string='wheel'`}},
+		{"domain account type sends the directory",
+			withJit("cfg-uid", jit(func(j *pamrecords.CommonPamSettingsJitResourceModel) {
+				j.CreateEphemeral, j.EphemeralAccountType, j.PamDirectoryRecord = yes, types.StringValue("domain"), types.StringValue("dir-uid")
+			})), nil,
+			[]string{link, jitBase + ` --create-ephemeral true --ephemeral-account-type='domain' --pam-directory-record='dir-uid'`}},
+	}
+	for _, c := range cases {
+		got := applyCommands(t, c.plan, c.state)
+		if strings.Join(got, "\n") != strings.Join(c.want, "\n") {
+			t.Errorf("%s:\n got  %q\n want %q", c.name, got, c.want)
+		}
+	}
+}
+
+// The data source cannot read the configuration of a cloud record, so the JIT
+// read leaves --configuration out and Commander uses the record's only link.
+func TestReadJitSettings_NoConfiguration(t *testing.T) {
+	var commands []string
+	server := helpers.StartCommandServer(&helpers.CommandServer{}, func(cmd string, _ int) (string, interface{}) {
+		commands = append(commands, cmd)
+		return "No JIT settings configured.", nil
+	})
+	defer server.Close()
+	am := newApiManager(t, server.URL, server.Client())
+
+	got, err := pamrecords.ReadJitSettings(context.Background(), am, "rec-uid", "")
+	if err != nil || got != nil {
+		t.Fatalf("expected no settings, got %+v (err %v)", got, err)
+	}
+	if len(commands) != 1 || commands[0] != `pam connection jit 'rec-uid' --show` {
+		t.Errorf("unexpected command %q", commands)
+	}
+}
+
+func TestIsNotLinkedError(t *testing.T) {
+	err := errors.New("Record is not set up for connections. Use: pam connection edit ...")
+	if !pamrecords.IsNotLinkedError(err) || pamrecords.IsNotLinkedError(errors.New("boom")) || pamrecords.IsNotLinkedError(nil) {
+		t.Error("IsNotLinkedError mismatch")
+	}
+}
+
+// The resource keeps the JIT settings from state when it maps the record; the
+// resource read refreshes them separately.
+func TestRead_Resource_KeepsJit(t *testing.T) {
+	existing := withJit("cfg-uid", jit(elevateGroup))
+	got := read(record(storedConnection), existing)
+	if got == nil || got.Jit == nil || !got.Jit.Elevate.Equal(yes) {
+		t.Errorf("jit must be carried over from state, got %+v", got)
+	}
+}
+
+func TestSchema_Jit(t *testing.T) {
+	block := commonpamcloud.PamSettingsBlock()
+	j, ok := block.Blocks["jit"].(schema.SingleNestedBlock)
+	if !ok {
+		t.Fatal("expected a jit block")
+	}
+	for _, name := range []string{"create_ephemeral", "elevate", "elevation_method", "elevation_string",
+		"base_distinguished_name", "ephemeral_account_type", "pam_directory_record"} {
+		if _, ok := j.Attributes[name]; !ok {
+			t.Errorf("jit.%s missing", name)
+		}
+	}
+	if len(j.Validators) == 0 {
+		t.Error("jit must validate the domain directory rule")
+	}
+	if _, ok := commonpamcloud.PamSettingsDataSourceAttribute().Attributes["jit"]; !ok {
+		t.Error("data source pam_settings must expose jit")
 	}
 }

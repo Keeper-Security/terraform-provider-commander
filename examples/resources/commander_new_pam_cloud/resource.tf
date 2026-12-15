@@ -16,8 +16,9 @@ resource "commander_new_pam_cloud" "full_fields" {
   folder_location    = "_REPLACE_WITH_NESTED_SHARED_FOLDER_UID_"
 
   # ----------------------------------------------------------------
-  # PAM settings (optional), applied with `pam rbi edit`, so the connection
-  # block takes the same settings as a pam_remote_browser record. Needs a
+  # PAM settings (optional). The connection block takes the same settings as
+  # a pam_remote_browser record and is applied with `pam rbi edit`; the jit
+  # block is applied with `pam connection jit`. Needs a
   # Commander build where pam rbi edit supports pamCloudResource. Commander
   # cannot return configuration, remote_browser_isolation or
   # connections_recording for cloud records; those are kept from state.
@@ -36,6 +37,13 @@ resource "commander_new_pam_cloud" "full_fields" {
       allow_copy                = true
       allow_paste               = false
       clipboard_data_size_limit = "10MB"
+    }
+
+    jit {
+      elevate          = true
+      elevation_method = "group" # group | role
+      elevation_string = "_REPLACE_WITH_GROUP_OR_ROLE_"
+      elevation_expiry = "1h" # 5m to 365d, e.g. 30m, 2h, 1d12h30m; needs elevate = true
     }
   }
 

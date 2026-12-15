@@ -47,6 +47,7 @@ const (
 	FlagElevate               = "--elevate"
 	FlagElevationMethod       = "--elevation-method"
 	FlagElevationString       = "--elevation-string"
+	FlagElevationExpiry       = "--elevation-expiry"
 	FlagBaseDistinguishedName = "--base-distinguished-name"
 	FlagEphemeralAccountType  = "--ephemeral-account-type"
 	FlagPamDirectoryRecord    = "--pam-directory-record"

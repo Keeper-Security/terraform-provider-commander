@@ -87,6 +87,7 @@ type CommonPamSettingsJitResourceModel struct {
 	Elevate               types.Bool   `tfsdk:"elevate"`
 	ElevationMethod       types.String `tfsdk:"elevation_method"`
 	ElevationString       types.String `tfsdk:"elevation_string"`
+	ElevationExpiry       types.String `tfsdk:"elevation_expiry"`
 	BaseDistinguishedName types.String `tfsdk:"base_distinguished_name"`
 	EphemeralAccountType  types.String `tfsdk:"ephemeral_account_type"`
 	PamDirectoryRecord    types.String `tfsdk:"pam_directory_record"`
