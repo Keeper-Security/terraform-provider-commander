@@ -82,7 +82,7 @@ func EnterpriseDown(ctx context.Context, apiManager *api.ApiManager) error {
 
 // Perform sync down.
 func SyncDown(ctx context.Context, apiManager *api.ApiManager) error {
-	command := "sync-down -f"
+	command := "sync-down"
 	_, err := apiManager.ExecuteCommand(ctx, command, "Unable to perform sync down")
 	return err
 }
