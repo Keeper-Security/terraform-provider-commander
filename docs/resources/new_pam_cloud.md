@@ -17,10 +17,11 @@ A PAM Cloud record represents a cloud resource, identified by its **URL** and **
 
 ```terraform
 # ------------------------------------------------------------------
-# Example 1 - Minimal: only required fields (title)
+# Example 1 - Minimal: only required fields (title, url)
 # ------------------------------------------------------------------
 resource "commander_new_pam_cloud" "minimal" {
   title = "PAM Cloud - aws-prod"
+  url   = "https://console.aws.amazon.com" # required: absolute http:// or https:// URL
 }
 
 # ------------------------------------------------------------------
@@ -85,6 +86,7 @@ resource "commander_new_pam_cloud" "full_fields" {
 ### Required
 
 - `title` (String) **Title** of the PAM cloud record.
+- `url` (String) **URL** of the cloud resource, an absolute `http://` or `https://` URL such as `https://console.aws.amazon.com`.
 
 ### Optional
 
@@ -93,7 +95,6 @@ resource "commander_new_pam_cloud" "full_fields" {
 - `notes` (String) **Notes** for this PAM cloud record.
 - `pam_settings` (Block, Optional) PAM settings for the PAM cloud record, applied with `pam rbi edit`. The connection settings are the same as `pam_remote_browser_settings` on a remote browser record. Requires a Commander build where `pam rbi edit` supports `pamCloudResource` (Commander pull request #2621). Commander cannot return `configuration`, `remote_browser_isolation` or `connections_recording` for cloud records, so changes to them made outside Terraform are not detected; every other setting is read back. (see [below for nested schema](#nestedblock--pam_settings))
 - `share` (Map of String) Mapping of share permissions for this folder or record. For folders, keys can identify either users (**UID** or **email**) or teams (**UID** or **name**). For records, keys can identify users only (**UID** or **email**). Values specify the permission level: `viewer`, `share-manager`, `content-manager`, `content-share-manager`, or `full-manager`. The owner is implicit and never present in this map; the API rejects owner entries.
-- `url` (String) **URL** of the cloud resource.
 
 ### Read-Only
 

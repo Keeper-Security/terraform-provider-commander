@@ -66,7 +66,7 @@ output "pam_cloud_share" {
 - `pam_settings` (Attributes) PAM settings of the PAM cloud record. `configuration`, `connection.remote_browser_isolation` and `connection.connections_recording` cannot be read from Commander for cloud records and are always null. (see [below for nested schema](#nestedatt--pam_settings))
 - `share` (Attributes Map) Mapping of share permissions for this record. Each map **key** is a **user email**; each **value** is an object with `can_share` and `can_edit` booleans. The owner is implicit and never present in this map; the API rejects owner entries. (see [below for nested schema](#nestedatt--share))
 - `title` (String) **Title** of the PAM cloud record.
-- `url` (String) **URL** of the cloud resource.
+- `url` (String) **URL** of the cloud resource, an absolute `http://` or `https://` URL such as `https://console.aws.amazon.com`.
 
 <a id="nestedatt--pam_settings"></a>
 ### Nested Schema for `pam_settings`

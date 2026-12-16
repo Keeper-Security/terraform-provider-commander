@@ -17,7 +17,9 @@ import (
 	"github.com/Keeper-Security/terraform-provider-commander/internal/provider/utils"
 	"github.com/Keeper-Security/terraform-provider-commander/tests/helpers"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
@@ -490,5 +492,50 @@ func TestSchema_Jit(t *testing.T) {
 	}
 	if _, ok := commonpamcloud.PamSettingsDataSourceAttribute().Attributes["jit"]; !ok {
 		t.Error("data source pam_settings must expose jit")
+	}
+}
+
+// ---------------------------------------------------------------------------
+// url
+// ---------------------------------------------------------------------------
+
+func TestSchema_URLIsRequired(t *testing.T) {
+	a, ok := commonpamcloud.SharedAttributes()["url"].(schema.StringAttribute)
+	if !ok || !a.IsRequired() {
+		t.Fatalf("url must be a required string attribute, got %+v", a)
+	}
+}
+
+func TestURLValidator(t *testing.T) {
+	cases := map[string]bool{
+		"https://console.aws.amazon.com":        true,
+		"http://10.0.0.5:8443/login":            true,
+		"HTTPS://Console.Example.com/path?a=b":  true,
+		"https://login.microsoftonline.com/x/y": true,
+		"console.aws.amazon.com":                false,
+		"ftp://example.com":                     false,
+		"https://":                              false,
+		"https:///path":                         false,
+		"://example.com":                        false,
+		"https://exa mple.com":                  false,
+		" https://example.com":                  false,
+		"javascript:alert(1)":                   false,
+	}
+	for value, ok := range cases {
+		var resp validator.StringResponse
+		commonpamcloud.URLValidator().ValidateString(context.Background(),
+			validator.StringRequest{Path: path.Root("url"), ConfigValue: types.StringValue(value)}, &resp)
+		if got := !resp.Diagnostics.HasError(); got != ok {
+			t.Errorf("%q: valid = %v, want %v", value, got, ok)
+		}
+	}
+	// Null and unknown are left to the framework (required) and to later plans.
+	for _, v := range []types.String{types.StringNull(), types.StringUnknown()} {
+		var resp validator.StringResponse
+		commonpamcloud.URLValidator().ValidateString(context.Background(),
+			validator.StringRequest{Path: path.Root("url"), ConfigValue: v}, &resp)
+		if resp.Diagnostics.HasError() {
+			t.Errorf("%v must not be an error", v)
+		}
 	}
 }

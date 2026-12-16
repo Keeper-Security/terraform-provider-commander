@@ -13,8 +13,8 @@ const (
 	FolderDescription         = "Folder UID or path to store PAM cloud record in your Keeper vault. If not provided, the record will be stored in the root path of vault."
 	FolderMarkdownDescription = "Folder **UID** or path to store PAM cloud record in your Keeper vault. If not provided, the record will be stored in the root path of vault."
 
-	URLDescription         = "URL of the cloud resource."
-	URLMarkdownDescription = "**URL** of the cloud resource."
+	URLDescription         = "URL of the cloud resource, an absolute http:// or https:// URL such as https://console.aws.amazon.com."
+	URLMarkdownDescription = "**URL** of the cloud resource, an absolute `http://` or `https://` URL such as `https://console.aws.amazon.com`."
 
 	AccountIdentifierDescription         = "Account identifier of the cloud resource."
 	AccountIdentifierMarkdownDescription = "**Account identifier** of the cloud resource."

@@ -34,11 +34,12 @@ func SharedAttributes() map[string]schema.Attribute {
 			},
 		},
 		"url": schema.StringAttribute{
-			Optional:            true,
+			Required:            true,
 			Description:         URLDescription,
 			MarkdownDescription: URLMarkdownDescription,
 			Validators: []validator.String{
-				utils.StringMinLengthValidator("URL", 1, true),
+				utils.StringMinLengthValidator("URL", 1, false),
+				URLValidator(),
 			},
 		},
 		"account_identifier": schema.StringAttribute{

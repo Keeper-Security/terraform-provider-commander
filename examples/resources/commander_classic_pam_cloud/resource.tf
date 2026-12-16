@@ -1,8 +1,9 @@
 # ------------------------------------------------------------------
-# Example 1 - Minimal: only required fields (title)
+# Example 1 - Minimal: only required fields (title, url)
 # ------------------------------------------------------------------
 resource "commander_classic_pam_cloud" "minimal" {
   title = "PAM Cloud - aws-prod"
+  url   = "https://console.aws.amazon.com" # required: absolute http:// or https:// URL
 }
 
 # ------------------------------------------------------------------
