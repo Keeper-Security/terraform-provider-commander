@@ -122,8 +122,7 @@ resource "commander_new_pam_database" "with_pam_settings" {
 
     # KeeperAI threat detection (optional). Applied with `pam connection ai`.
     keeper_ai {
-      enabled           = true
-      session_terminate = true
+      enabled = true
 
       critical {
         terminate_session = true

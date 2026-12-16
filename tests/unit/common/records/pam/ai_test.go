@@ -44,11 +44,10 @@ func lowLevel(monitor types.Set) *commonpamrecords.PamSettingsAiLowRiskLevelMode
 // fullAi mirrors the settings applied live on the scratch machine.
 func fullAi() *commonpamrecords.CommonPamSettingsAiResourceModel {
 	return &commonpamrecords.CommonPamSettingsAiResourceModel{
-		Enabled:          types.BoolValue(true),
-		SessionTerminate: types.BoolValue(false),
-		Critical:         level(types.BoolValue(true), tags("chmod"), tags("kill -9")),
-		High:             level(types.BoolNull(), tags("sudo su"), tags()),
-		Low:              lowLevel(tags("ls")),
+		Enabled:  types.BoolValue(true),
+		Critical: level(types.BoolValue(true), tags("chmod"), tags("kill -9")),
+		High:     level(types.BoolNull(), tags("sudo su"), tags()),
+		Low:      lowLevel(tags("ls")),
 	}
 }
 
@@ -97,7 +96,6 @@ func TestParseAiShowOutput(t *testing.T) {
 			t.Fatalf("%s: expected settings, got nil", name)
 		}
 		assertEqual(t, name+" enabled", got.Enabled, types.BoolValue(true))
-		assertEqual(t, name+" session_terminate", got.SessionTerminate, types.BoolValue(false))
 		if got.Critical == nil || got.High == nil || got.Low == nil || got.Medium != nil {
 			t.Fatalf("%s: unexpected levels %+v", name, got)
 		}
@@ -126,7 +124,7 @@ func TestParseAiShowOutput_Empty(t *testing.T) {
 		}
 	}
 	got := commonpamrecords.ParseAiShowOutput(`["KeeperAI Settings for X (uid):","AI Threat Detection: on","AI Session Terminate on Detection: default","No risk-level KeeperAI settings configured."]`)
-	if got == nil || !got.Enabled.Equal(types.BoolValue(true)) || !got.SessionTerminate.IsNull() || got.Critical != nil {
+	if got == nil || !got.Enabled.Equal(types.BoolValue(true)) || got.Critical != nil {
 		t.Errorf("toggles only: got %+v", got)
 	}
 }
@@ -166,7 +164,7 @@ func TestPamAiCommands(t *testing.T) {
 		{
 			name: "create: toggles and every level in one call",
 			plan: fullAi(),
-			want: []string{aiBase + ` --enabled on --session-terminate off` + aiUnsetAll +
+			want: []string{aiBase + ` --enabled on` + aiUnsetAll +
 				` --set='critical.terminate=true' --set='critical.allow=chmod' --set='critical.deny=kill -9'` +
 				` --set='high.allow=sudo su' --set='low.allow=ls'`},
 		},
@@ -179,17 +177,17 @@ func TestPamAiCommands(t *testing.T) {
 				return a
 			}(),
 			state: fullAi(),
-			want:  []string{aiBase + ` --enabled off --session-terminate off`},
+			want:  []string{aiBase + ` --enabled off`},
 		},
 		{
 			name: "toggle removed: default",
 			plan: func() *commonpamrecords.CommonPamSettingsAiResourceModel {
 				a := fullAi()
-				a.SessionTerminate = types.BoolNull()
+				a.Enabled = types.BoolNull()
 				return a
 			}(),
 			state: fullAi(),
-			want:  []string{aiBase + ` --enabled on --session-terminate default`},
+			want:  []string{aiBase + ` --enabled default`},
 		},
 		{
 			name:  "levels only: unset all then set",
@@ -200,13 +198,13 @@ func TestPamAiCommands(t *testing.T) {
 		},
 		{
 			name:  "all levels removed: --remove (unset-all is a no-op in Commander)",
-			plan:  &commonpamrecords.CommonPamSettingsAiResourceModel{Enabled: types.BoolValue(true), SessionTerminate: types.BoolValue(false)},
+			plan:  &commonpamrecords.CommonPamSettingsAiResourceModel{Enabled: types.BoolValue(true)},
 			state: fullAi(),
 			want:  []string{aiBase + ` --remove`},
 		},
 		{
 			name:  "only default-valued levels left: --remove",
-			plan:  &commonpamrecords.CommonPamSettingsAiResourceModel{Enabled: types.BoolValue(true), SessionTerminate: types.BoolValue(false), Critical: level(types.BoolValue(false), tags(), tags())},
+			plan:  &commonpamrecords.CommonPamSettingsAiResourceModel{Enabled: types.BoolValue(true), Critical: level(types.BoolValue(false), tags(), tags())},
 			state: fullAi(),
 			want:  []string{aiBase + ` --remove`},
 		},
@@ -214,7 +212,7 @@ func TestPamAiCommands(t *testing.T) {
 			name:  "block removed: --remove, then toggles to default",
 			plan:  nil,
 			state: fullAi(),
-			want:  []string{aiBase + ` --remove`, aiBase + ` --enabled default --session-terminate default`},
+			want:  []string{aiBase + ` --remove`, aiBase + ` --enabled default`},
 		},
 	}
 	for _, c := range cases {
@@ -272,7 +270,6 @@ func TestRefreshAiSettings_KeepsConfiguredShape(t *testing.T) {
 		t.Errorf("expected a --show command, got %v", *commands)
 	}
 	assertEqual(t, "enabled", got.Enabled, types.BoolValue(true))
-	assertEqual(t, "session_terminate (default -> null)", got.SessionTerminate, types.BoolNull())
 	if got.Critical == nil {
 		t.Fatal("critical: configured terminate=false must not disappear")
 	}

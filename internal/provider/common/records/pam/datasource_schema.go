@@ -422,12 +422,11 @@ func aiDataSourceAttribute() dschema.SingleNestedAttribute {
 		Description:         PamSettingsAiDescription,
 		MarkdownDescription: PamSettingsAiMarkdownDescription,
 		Attributes: map[string]dschema.Attribute{
-			"enabled":           dschema.BoolAttribute{Computed: true, Description: PamSettingsAiEnabledDescription, MarkdownDescription: PamSettingsAiEnabledMarkdownDescription},
-			"session_terminate": dschema.BoolAttribute{Computed: true, Description: PamSettingsAiSessionTerminateDescription, MarkdownDescription: PamSettingsAiSessionTerminateMarkdownDescription},
-			"critical":          aiRiskLevelDataSourceAttribute(false),
-			"high":              aiRiskLevelDataSourceAttribute(false),
-			"medium":            aiRiskLevelDataSourceAttribute(false),
-			"low":               aiRiskLevelDataSourceAttribute(true),
+			"enabled":  dschema.BoolAttribute{Computed: true, Description: PamSettingsAiEnabledDescription, MarkdownDescription: PamSettingsAiEnabledMarkdownDescription},
+			"critical": aiRiskLevelDataSourceAttribute(false),
+			"high":     aiRiskLevelDataSourceAttribute(false),
+			"medium":   aiRiskLevelDataSourceAttribute(false),
+			"low":      aiRiskLevelDataSourceAttribute(true),
 		},
 	}
 }

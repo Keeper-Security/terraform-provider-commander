@@ -146,8 +146,7 @@ resource "commander_classic_pam_database" "with_pam_settings" {
 
     # KeeperAI threat detection (optional). Applied with `pam connection ai`.
     keeper_ai {
-      enabled           = true
-      session_terminate = true
+      enabled = true
 
       critical {
         terminate_session = true
@@ -394,7 +393,6 @@ Optional:
 - `high` (Block, Optional) **KeeperAI** settings for this risk level. (see [below for nested schema](#nestedblock--pam_settings--keeper_ai--high))
 - `low` (Block, Optional) **KeeperAI** settings for the **low** risk level. Commander does not support terminating the session at this level, so only `monitor` tags are available. (see [below for nested schema](#nestedblock--pam_settings--keeper_ai--low))
 - `medium` (Block, Optional) **KeeperAI** settings for this risk level. (see [below for nested schema](#nestedblock--pam_settings--keeper_ai--medium))
-- `session_terminate` (Boolean) Whether the **session is terminated** when a threat is detected. Omit to use the default.
 
 <a id="nestedblock--pam_settings--keeper_ai--critical"></a>
 ### Nested Schema for `pam_settings.keeper_ai.critical`
