@@ -41,16 +41,15 @@ type pamSettingsCommonModel struct {
 }
 
 // CommonPamSettingsAiResourceModel maps the pam_settings.keeper_ai (KeeperAI) block.
-// enabled/session_terminate are stored in the resource's allowedSettings; the
+// enabled is stored in the resource's allowedSettings; the
 // risk levels in a separate ai_settings DAG entry. Both are written and read
 // with `pam connection ai`.
 type CommonPamSettingsAiResourceModel struct {
-	Enabled          types.Bool                      `tfsdk:"enabled"`
-	SessionTerminate types.Bool                      `tfsdk:"session_terminate"`
-	Critical         *PamSettingsAiRiskLevelModel    `tfsdk:"critical"`
-	High             *PamSettingsAiRiskLevelModel    `tfsdk:"high"`
-	Medium           *PamSettingsAiRiskLevelModel    `tfsdk:"medium"`
-	Low              *PamSettingsAiLowRiskLevelModel `tfsdk:"low"`
+	Enabled  types.Bool                      `tfsdk:"enabled"`
+	Critical *PamSettingsAiRiskLevelModel    `tfsdk:"critical"`
+	High     *PamSettingsAiRiskLevelModel    `tfsdk:"high"`
+	Medium   *PamSettingsAiRiskLevelModel    `tfsdk:"medium"`
+	Low      *PamSettingsAiLowRiskLevelModel `tfsdk:"low"`
 }
 
 // PamSettingsAiRiskLevelModel maps the critical, high and medium risk levels.

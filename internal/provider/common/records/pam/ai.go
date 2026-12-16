@@ -18,12 +18,11 @@ import (
 // KeeperAI settings are written and read with `pam connection ai`:
 //
 //	pam connection ai '<uid>' --configuration='<cfg>' [--enabled on|off|default]
-//	    [--session-terminate on|off|default]
 //	    [--unset='<level>' ...] [--set='<level>.<terminate|allow|deny>=<value>' ...]
 //	pam connection ai '<uid>' --configuration='<cfg>' --remove
 //	pam connection ai '<uid>' --configuration='<cfg>' --show   (plain text)
 //
-// enabled/session_terminate live in the resource's allowedSettings; the risk
+// enabled lives in the resource's allowedSettings; the risk
 // levels live in a separate ai_settings DAG entry. Unlike `pam connection jit`,
 // this command refreshes the main DAG entry after saving, so `get --include-dag`
 // stays readable.
@@ -45,7 +44,6 @@ const (
 	aiShowNoRiskLevels = "No risk-level KeeperAI settings configured."
 
 	aiLabelThreatDetection  = "AI Threat Detection"
-	aiLabelSessionTerminate = "AI Session Terminate on Detection"
 	aiLabelTerminateSession = "Terminate Session"
 	aiLabelAllow            = "Allow"
 	aiLabelDeny             = "Deny"
@@ -128,7 +126,7 @@ func aiLevelEffective(name string, l *aiLevel) bool {
 }
 
 func aiTogglesConfigured(m *CommonPamSettingsAiResourceModel) bool {
-	return m != nil && (isSet(m.Enabled) || isSet(m.SessionTerminate))
+	return m != nil && isSet(m.Enabled)
 }
 
 // aiConfigured reports whether the keeper_ai block is present with at least one value set.
@@ -154,15 +152,14 @@ func aiHasEffectiveLevels(m *CommonPamSettingsAiResourceModel) bool {
 }
 
 func aiTogglesEqual(plan, state *CommonPamSettingsAiResourceModel) bool {
-	pe, ps := types.BoolNull(), types.BoolNull()
-	se, ss := types.BoolNull(), types.BoolNull()
+	pe, se := types.BoolNull(), types.BoolNull()
 	if plan != nil {
-		pe, ps = plan.Enabled, plan.SessionTerminate
+		pe = plan.Enabled
 	}
 	if state != nil {
-		se, ss = state.Enabled, state.SessionTerminate
+		se = state.Enabled
 	}
-	return pe.Equal(se) && ps.Equal(ss)
+	return pe.Equal(se)
 }
 
 func aiLevelsEqual(plan, state *CommonPamSettingsAiResourceModel) bool {
@@ -251,14 +248,11 @@ func pamAiCommands(recordUID, configuration string, plan, state *CommonPamSettin
 	parts := pamAiBaseCommand(recordUID, configuration)
 	base := len(parts)
 	if togglesChanged {
-		enabled, terminate := types.BoolNull(), types.BoolNull()
+		enabled := types.BoolNull()
 		if plan != nil {
-			enabled, terminate = plan.Enabled, plan.SessionTerminate
+			enabled = plan.Enabled
 		}
-		parts = append(parts,
-			fmt.Sprintf("%s %s", utils.FlagAiEnabled, aiToggleValue(enabled)),
-			fmt.Sprintf("%s %s", utils.FlagAiSessionTerminate, aiToggleValue(terminate)),
-		)
+		parts = append(parts, fmt.Sprintf("%s %s", utils.FlagAiEnabled, aiToggleValue(enabled)))
 	}
 	if levelsChanged && len(specs) > 0 {
 		for _, level := range aiRiskLevels {
@@ -286,8 +280,8 @@ func applyPamAiSettings(ctx context.Context, apiManager *api.ApiManager, recordU
 
 // aiShow is the parsed `pam connection ai --show` output.
 type aiShow struct {
-	enabled, sessionTerminate types.Bool
-	levels                    map[string]*aiShowLevel
+	enabled types.Bool
+	levels  map[string]*aiShowLevel
 }
 
 type aiShowLevel struct {
@@ -308,7 +302,7 @@ func parseAiToggle(value string) types.Bool {
 // parseAiShowLines parses `pam connection ai --show` lines. It returns nil
 // when the record is not linked to a PAM configuration.
 func parseAiShowLines(lines []string) *aiShow {
-	result := &aiShow{enabled: types.BoolNull(), sessionTerminate: types.BoolNull(), levels: map[string]*aiShowLevel{}}
+	result := &aiShow{enabled: types.BoolNull(), levels: map[string]*aiShowLevel{}}
 	found := false
 	var level *aiShowLevel
 	var list *[]string
@@ -328,8 +322,6 @@ func parseAiShowLines(lines []string) *aiShow {
 		switch {
 		case label == aiLabelThreatDetection:
 			result.enabled, found = parseAiToggle(value), true
-		case label == aiLabelSessionTerminate:
-			result.sessionTerminate, found = parseAiToggle(value), true
 		case value == "" && isAiLevelHeader(label):
 			level, list = &aiShowLevel{}, nil
 			result.levels[strings.ToLower(label)] = level
@@ -412,10 +404,10 @@ func (l *aiLevel) lowRiskLevelModel() *PamSettingsAiLowRiskLevelModel {
 // existing (state, or nil for data sources) to keep the configured shape.
 func aiModelFromShow(remote *aiShow, existing *CommonPamSettingsAiResourceModel) *CommonPamSettingsAiResourceModel {
 	if remote == nil {
-		remote = &aiShow{enabled: types.BoolNull(), sessionTerminate: types.BoolNull()}
+		remote = &aiShow{enabled: types.BoolNull()}
 	}
 	existingLevels := existing.levels()
-	out := &CommonPamSettingsAiResourceModel{Enabled: remote.enabled, SessionTerminate: remote.sessionTerminate}
+	out := &CommonPamSettingsAiResourceModel{Enabled: remote.enabled}
 	for _, name := range aiRiskLevels {
 		l := aiLevelFromShow(remote.levels[name], existingLevels[name])
 		if l == nil {

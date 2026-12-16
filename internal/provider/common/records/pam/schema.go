@@ -111,11 +111,6 @@ func CommonPamSettingsAiBlock() schema.SingleNestedBlock {
 				Description:         PamSettingsAiEnabledDescription,
 				MarkdownDescription: PamSettingsAiEnabledMarkdownDescription,
 			},
-			"session_terminate": schema.BoolAttribute{
-				Optional:            true,
-				Description:         PamSettingsAiSessionTerminateDescription,
-				MarkdownDescription: PamSettingsAiSessionTerminateMarkdownDescription,
-			},
 		},
 		Blocks: map[string]schema.Block{
 			"critical": aiRiskLevelBlock(),

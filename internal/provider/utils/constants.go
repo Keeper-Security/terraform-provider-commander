@@ -57,12 +57,11 @@ const (
 
 // `pam connection ai` (KeeperAI) flags.
 const (
-	FlagAiEnabled          = "--enabled"
-	FlagAiSessionTerminate = "--session-terminate"
-	FlagAiSet              = "--set"
-	FlagAiUnset            = "--unset"
-	FlagAiShow             = "--show"
-	FlagAiRemove           = "--remove"
+	FlagAiEnabled = "--enabled"
+	FlagAiSet     = "--set"
+	FlagAiUnset   = "--unset"
+	FlagAiShow    = "--show"
+	FlagAiRemove  = "--remove"
 )
 
 // PAM tunnel / connection CLI flags.

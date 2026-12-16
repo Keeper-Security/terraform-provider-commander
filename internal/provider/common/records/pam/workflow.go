@@ -129,7 +129,7 @@ func workflowResourceAttributes() map[string]schema.Attribute {
 			Default:             stringdefault.StaticString(workflowDefaultDuration),
 			Description:         PamWorkflowAccessDurationDescription,
 			MarkdownDescription: PamWorkflowAccessDurationMarkdownDescription,
-			Validators:          []validator.String{WorkflowDurationValidator("access_duration")},
+			Validators:          []validator.String{WorkflowDurationValidator("access_duration"), WorkflowMaxDigitsValidator("access_duration", workflowAccessDurationMaxDigits)},
 		},
 		"allowed_days": schema.SetAttribute{
 			Optional:            true,
@@ -327,6 +327,45 @@ func (v workflowDurationValidator) ValidateString(ctx context.Context, req valid
 	}
 }
 
+// workflowAccessDurationMaxDigits is the most digits access_duration may have
+// before its unit: 99m, 99h and 99d at most.
+const workflowAccessDurationMaxDigits = 2
+
+type workflowMaxDigitsValidator struct {
+	name      string
+	maxDigits int
+}
+
+// WorkflowMaxDigitsValidator limits the number before the unit of a duration
+// ("30m", "2h", "1d") to maxDigits digits.
+func WorkflowMaxDigitsValidator(name string, maxDigits int) workflowMaxDigitsValidator {
+	return workflowMaxDigitsValidator{name: name, maxDigits: maxDigits}
+}
+
+func (v workflowMaxDigitsValidator) Description(_ context.Context) string {
+	return fmt.Sprintf("%s may have at most %d digits before the unit (m, h or d), for example 30m, 2h or 99d.", v.name, v.maxDigits)
+}
+
+func (v workflowMaxDigitsValidator) MarkdownDescription(ctx context.Context) string {
+	return v.Description(ctx)
+}
+
+func (v workflowMaxDigitsValidator) ValidateString(ctx context.Context, req validator.StringRequest, resp *validator.StringResponse) {
+	if req.ConfigValue.IsNull() || req.ConfigValue.IsUnknown() {
+		return
+	}
+	value := strings.TrimSpace(req.ConfigValue.ValueString())
+	// A value that is not a duration at all is reported by WorkflowDurationValidator.
+	m := workflowDurationPattern.FindStringSubmatch(value)
+	if m == nil {
+		return
+	}
+	if len(strings.TrimLeft(m[1], "0")) > v.maxDigits {
+		resp.Diagnostics.AddAttributeError(req.Path, "Invalid Workflow Duration",
+			fmt.Sprintf("%s Got %q.", v.Description(ctx), req.ConfigValue.ValueString()))
+	}
+}
+
 type workflowTimeRangeValidator struct{}
 
 // WorkflowTimeRangeValidator accepts HH:MM-HH:MM in 24-hour time.
@@ -379,6 +418,9 @@ func (v workflowDaysValidator) ValidateSet(ctx context.Context, req validator.Se
 	}
 }
 
+// workflowTeamUIDPattern matches a Keeper UID (22 URL-safe base64 characters).
+var workflowTeamUIDPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{22}$`)
+
 type workflowApproverValidator struct{}
 
 // WorkflowApproverValidator requires exactly one of user or team, and
@@ -406,6 +448,13 @@ func (v workflowApproverValidator) ValidateObject(_ context.Context, req validat
 	if user.IsNull() == team.IsNull() {
 		resp.Diagnostics.AddAttributeError(req.Path, "Invalid Workflow Approver",
 			"Each approver needs exactly one of user (email) or team (team UID).")
+	}
+	// Commander adds a team by name or UID but reads it back by UID only, so a
+	// name could never match what is read after the apply.
+	if !team.IsNull() && !workflowTeamUIDPattern.MatchString(team.ValueString()) {
+		resp.Diagnostics.AddAttributeError(req.Path.AtName("team"), "Invalid Workflow Approver Team",
+			fmt.Sprintf("team must be the team UID (22 characters), not the team name %q: Commander reports teams by UID. "+
+				"Find it with `enterprise-team --list` or in the Admin Console.", team.ValueString()))
 	}
 	escalation, _ := attrs["escalation"].(types.Bool)
 	after, _ := attrs["escalation_after"].(types.String)

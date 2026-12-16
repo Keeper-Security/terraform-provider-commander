@@ -302,6 +302,13 @@ func TestWorkflowValidators(t *testing.T) {
 			t.Errorf("duration %q: valid = %v, want %v", value, got, ok)
 		}
 	}
+	// access_duration: at most two digits before the unit. Values that are not
+	// durations at all are left to WorkflowDurationValidator.
+	for value, ok := range map[string]bool{"9m": true, "30m": true, "99h": true, "99d": true, "100m": false, "120h": false, "365d": false, "1000d": false, "abc": true} {
+		if got := str(commonpamrecords.WorkflowMaxDigitsValidator("access_duration", 2), value); got != ok {
+			t.Errorf("access_duration digits %q: valid = %v, want %v", value, got, ok)
+		}
+	}
 	for value, ok := range map[string]bool{"09:00-17:00": true, "00:00-23:59": true, "9:00-17:00": false, "24:00-25:00": false, "09:00": false} {
 		if got := str(commonpamrecords.WorkflowTimeRangeValidator(), value); got != ok {
 			t.Errorf("time range %q: valid = %v, want %v", value, got, ok)
@@ -328,8 +335,9 @@ func TestWorkflowValidators(t *testing.T) {
 		got   bool
 	}{
 		{"user only", true, approver(s("a@x.com"), n, types.BoolNull(), n)},
-		{"team only", true, approver(n, s("T1"), types.BoolNull(), n)},
-		{"both", false, approver(s("a@x.com"), s("T1"), types.BoolNull(), n)},
+		{"team UID", true, approver(n, s("wz0sLbKVn6mr972cj53Sbw"), types.BoolNull(), n)},
+		{"team name instead of UID", false, approver(n, s("terraform team"), b(true), s("30m"))},
+		{"both", false, approver(s("a@x.com"), s("wz0sLbKVn6mr972cj53Sbw"), types.BoolNull(), n)},
 		{"neither", false, approver(n, n, types.BoolNull(), n)},
 		{"escalation_after without escalation", false, approver(s("a@x.com"), n, types.BoolNull(), s("30m"))},
 		{"escalation_after with escalation", true, approver(s("a@x.com"), n, b(true), s("30m"))},

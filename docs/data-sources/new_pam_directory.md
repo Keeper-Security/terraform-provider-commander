@@ -378,7 +378,6 @@ Read-Only:
 - `high` (Attributes) **KeeperAI** settings for this risk level. (see [below for nested schema](#nestedatt--pam_settings--keeper_ai--high))
 - `low` (Attributes) **KeeperAI** settings for the **low** risk level. Commander does not support terminating the session at this level, so only `monitor` tags are available. (see [below for nested schema](#nestedatt--pam_settings--keeper_ai--low))
 - `medium` (Attributes) **KeeperAI** settings for this risk level. (see [below for nested schema](#nestedatt--pam_settings--keeper_ai--medium))
-- `session_terminate` (Boolean) Whether the **session is terminated** when a threat is detected. Omit to use the default.
 
 <a id="nestedatt--pam_settings--keeper_ai--critical"></a>
 ### Nested Schema for `pam_settings.keeper_ai.critical`
@@ -468,7 +467,7 @@ Read-Only:
 
 Read-Only:
 
-- `access_duration` (String) How long access lasts, as a positive number followed by `m`, `h` or `d` (for example `30m`, `2h`, `1d`). Defaults to `1d`. Commander reports durations in their largest whole unit, so `90m` and `60m` are both shown as 1 hour.
+- `access_duration` (String) How long access lasts, as a positive number of **at most two digits** followed by `m`, `h` or `d` (for example `30m`, `2h`, `1d`; the longest is `99d`). Defaults to `1d`. Commander reports durations in their largest whole unit, so `90m` and `60m` are both shown as 1 hour.
 - `allowed_days` (Set of String) Days access is allowed: `mon`, `tue`, `wed`, `thu`, `fri`, `sat`, `sun`. Once set, removing all days recreates the workflow, because Commander cannot clear them.
 - `checkout_needed` (Boolean) Single-user **check-in/check-out** mode. Defaults to `false`.
 - `request_approval` (Attributes) What a user must provide, and **who must approve**, before access is granted. Leave it out for a workflow without approval, reason or ticket. (see [below for nested schema](#nestedatt--pam_settings--workflow--request_approval))
@@ -483,7 +482,7 @@ Read-Only:
 Read-Only:
 
 - `approvals_needed` (Number) **Required** when `request_approval` is set. Number of **approvals** required before access is granted. `0` means no approval. When greater than `0`, at least one approver is required.
-- `approvers` (Attributes Set) **Approvers**. Each has exactly one of `user` (email) or `team` (team **UID**). (see [below for nested schema](#nestedatt--pam_settings--workflow--request_approval--approvers))
+- `approvers` (Attributes Set) **Approvers**. Each has exactly one of `user` (email) or `team` (team **UID**, not the team name). (see [below for nested schema](#nestedatt--pam_settings--workflow--request_approval--approvers))
 - `require_reason` (Boolean) Require the user to give a **reason** for access. Defaults to `false`.
 - `require_ticket` (Boolean) Require the user to give a **ticket** number. Defaults to `false`.
 
@@ -494,5 +493,5 @@ Read-Only:
 
 - `escalation` (Boolean) Whether this approver is an **escalation** approver.
 - `escalation_after` (String) Time before a request escalates to this approver, as a positive number followed by `m`, `h` or `d`. Requires `escalation = true`.
-- `team` (String) **UID** of a team approver. Use the UID, not the team name: Commander reports teams by UID.
+- `team` (String) **UID** of a team approver (22 characters). Use the UID, not the team name: Commander reports teams by UID, so a name is rejected at plan time. Find it with `enterprise-team --list` or in the Admin Console.
 - `user` (String) **Email** of a user approver.
