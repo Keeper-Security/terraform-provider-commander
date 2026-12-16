@@ -64,6 +64,22 @@ resource "commander_new_pam_cloud" "full_fields" {
       elevation_string = "_REPLACE_WITH_GROUP_OR_ROLE_"
       elevation_expiry = "1h" # 5m to 365d, e.g. 30m, 2h, 1d12h30m; needs elevate = true
     }
+
+    # KeeperAI threat detection. Applied with `pam connection ai`. enabled = true
+    # needs connection.remote_browser_isolation and connection.connections_recording
+    # set to true: KeeperAI analyses recorded sessions.
+    keeper_ai {
+      enabled = true
+
+      critical {
+        terminate_session = true
+
+        policy_on_detection {
+          monitor           = ["systemctl status"]
+          terminate_session = ["rm -rf /", "shutdown"]
+        }
+      }
+    }
   }
 
   # ----------------------------------------------------------------
@@ -108,6 +124,7 @@ Optional:
 - `configuration` (String) PAM configuration **UID** the cloud record is linked to. Required when `pam_settings` is set.
 - `connection` (Block, Optional) **Connection** settings for the PAM cloud record. Only the settings you set are sent to Commander; a setting you remove is reset to its default. (see [below for nested schema](#nestedblock--pam_settings--connection))
 - `jit` (Block, Optional) **Just-In-Time (JIT)** access settings for the PAM record. Requires `configuration` to be set. (see [below for nested schema](#nestedblock--pam_settings--jit))
+- `keeper_ai` (Block, Optional) **KeeperAI** threat detection settings for the PAM record. Requires `configuration` to be set. (see [below for nested schema](#nestedblock--pam_settings--keeper_ai))
 
 <a id="nestedblock--pam_settings--connection"></a>
 ### Nested Schema for `pam_settings.connection`
@@ -149,6 +166,86 @@ Optional:
 - `elevation_string` (String) **Group or role** the account is elevated to, matching `elevation_method`.
 - `ephemeral_account_type` (String) Type of **ephemeral account**. Valid values are: `linux`, `mac`, `windows`, `domain`.
 - `pam_directory_record` (String) **UID** of the `pamDirectory` record (Active Directory or OpenLDAP) used for domain ephemeral accounts. Required when `ephemeral_account_type` is `domain`, and only allowed then.
+
+
+<a id="nestedblock--pam_settings--keeper_ai"></a>
+### Nested Schema for `pam_settings.keeper_ai`
+
+Optional:
+
+- `critical` (Block, Optional) **KeeperAI** settings for this risk level. (see [below for nested schema](#nestedblock--pam_settings--keeper_ai--critical))
+- `enabled` (Boolean) Whether **KeeperAI threat detection** is enabled. Omit to use the default. Setting it to `true` requires `connection.enable = true` and every recording setting of the connection protocol block (`session_recording`, `typescript_recording` where the protocol has it, `recording_include_keys`) set to `true`.
+- `high` (Block, Optional) **KeeperAI** settings for this risk level. (see [below for nested schema](#nestedblock--pam_settings--keeper_ai--high))
+- `low` (Block, Optional) **KeeperAI** settings for the **low** risk level. Commander does not support terminating the session at this level, so only `monitor` tags are available. (see [below for nested schema](#nestedblock--pam_settings--keeper_ai--low))
+- `medium` (Block, Optional) **KeeperAI** settings for this risk level. (see [below for nested schema](#nestedblock--pam_settings--keeper_ai--medium))
+
+<a id="nestedblock--pam_settings--keeper_ai--critical"></a>
+### Nested Schema for `pam_settings.keeper_ai.critical`
+
+Optional:
+
+- `policy_on_detection` (Block, Optional) What happens on a detection of specific **tags** (commands or activities) at this risk level. (see [below for nested schema](#nestedblock--pam_settings--keeper_ai--critical--policy_on_detection))
+- `terminate_session` (Boolean) Whether the session is **terminated** on a detection at this risk level.
+
+<a id="nestedblock--pam_settings--keeper_ai--critical--policy_on_detection"></a>
+### Nested Schema for `pam_settings.keeper_ai.critical.policy_on_detection`
+
+Optional:
+
+- `monitor` (Set of String) Tags that are only **monitored**; the session continues.
+- `terminate_session` (Set of String) Tags that **terminate the session** when detected.
+
+
+
+<a id="nestedblock--pam_settings--keeper_ai--high"></a>
+### Nested Schema for `pam_settings.keeper_ai.high`
+
+Optional:
+
+- `policy_on_detection` (Block, Optional) What happens on a detection of specific **tags** (commands or activities) at this risk level. (see [below for nested schema](#nestedblock--pam_settings--keeper_ai--high--policy_on_detection))
+- `terminate_session` (Boolean) Whether the session is **terminated** on a detection at this risk level.
+
+<a id="nestedblock--pam_settings--keeper_ai--high--policy_on_detection"></a>
+### Nested Schema for `pam_settings.keeper_ai.high.policy_on_detection`
+
+Optional:
+
+- `monitor` (Set of String) Tags that are only **monitored**; the session continues.
+- `terminate_session` (Set of String) Tags that **terminate the session** when detected.
+
+
+
+<a id="nestedblock--pam_settings--keeper_ai--low"></a>
+### Nested Schema for `pam_settings.keeper_ai.low`
+
+Optional:
+
+- `policy_on_detection` (Block, Optional) What happens on a detection of specific **tags** (commands or activities) at this risk level. (see [below for nested schema](#nestedblock--pam_settings--keeper_ai--low--policy_on_detection))
+
+<a id="nestedblock--pam_settings--keeper_ai--low--policy_on_detection"></a>
+### Nested Schema for `pam_settings.keeper_ai.low.policy_on_detection`
+
+Optional:
+
+- `monitor` (Set of String) Tags that are only **monitored**; the session continues.
+
+
+
+<a id="nestedblock--pam_settings--keeper_ai--medium"></a>
+### Nested Schema for `pam_settings.keeper_ai.medium`
+
+Optional:
+
+- `policy_on_detection` (Block, Optional) What happens on a detection of specific **tags** (commands or activities) at this risk level. (see [below for nested schema](#nestedblock--pam_settings--keeper_ai--medium--policy_on_detection))
+- `terminate_session` (Boolean) Whether the session is **terminated** on a detection at this risk level.
+
+<a id="nestedblock--pam_settings--keeper_ai--medium--policy_on_detection"></a>
+### Nested Schema for `pam_settings.keeper_ai.medium.policy_on_detection`
+
+Optional:
+
+- `monitor` (Set of String) Tags that are only **monitored**; the session continues.
+- `terminate_session` (Set of String) Tags that **terminate the session** when detected.
 
 ## Import
 

@@ -76,6 +76,7 @@ Read-Only:
 - `configuration` (String) PAM configuration **UID** the cloud record is linked to. Required when `pam_settings` is set.
 - `connection` (Attributes) **Connection** settings for the PAM cloud record. Only the settings you set are sent to Commander; a setting you remove is reset to its default. (see [below for nested schema](#nestedatt--pam_settings--connection))
 - `jit` (Attributes) **Just-In-Time (JIT)** access settings for the PAM record. Requires `configuration` to be set. (see [below for nested schema](#nestedatt--pam_settings--jit))
+- `keeper_ai` (Attributes) **KeeperAI** threat detection settings for the PAM record. Requires `configuration` to be set. (see [below for nested schema](#nestedatt--pam_settings--keeper_ai))
 
 <a id="nestedatt--pam_settings--connection"></a>
 ### Nested Schema for `pam_settings.connection`
@@ -117,3 +118,83 @@ Read-Only:
 - `elevation_string` (String) **Group or role** the account is elevated to, matching `elevation_method`.
 - `ephemeral_account_type` (String) Type of **ephemeral account**. Valid values are: `linux`, `mac`, `windows`, `domain`.
 - `pam_directory_record` (String) **UID** of the `pamDirectory` record (Active Directory or OpenLDAP) used for domain ephemeral accounts. Required when `ephemeral_account_type` is `domain`, and only allowed then.
+
+
+<a id="nestedatt--pam_settings--keeper_ai"></a>
+### Nested Schema for `pam_settings.keeper_ai`
+
+Read-Only:
+
+- `critical` (Attributes) **KeeperAI** settings for this risk level. (see [below for nested schema](#nestedatt--pam_settings--keeper_ai--critical))
+- `enabled` (Boolean) Whether **KeeperAI threat detection** is enabled. Omit to use the default. Setting it to `true` requires `connection.enable = true` and every recording setting of the connection protocol block (`session_recording`, `typescript_recording` where the protocol has it, `recording_include_keys`) set to `true`.
+- `high` (Attributes) **KeeperAI** settings for this risk level. (see [below for nested schema](#nestedatt--pam_settings--keeper_ai--high))
+- `low` (Attributes) **KeeperAI** settings for the **low** risk level. Commander does not support terminating the session at this level, so only `monitor` tags are available. (see [below for nested schema](#nestedatt--pam_settings--keeper_ai--low))
+- `medium` (Attributes) **KeeperAI** settings for this risk level. (see [below for nested schema](#nestedatt--pam_settings--keeper_ai--medium))
+
+<a id="nestedatt--pam_settings--keeper_ai--critical"></a>
+### Nested Schema for `pam_settings.keeper_ai.critical`
+
+Read-Only:
+
+- `policy_on_detection` (Attributes) What happens on a detection of specific **tags** (commands or activities) at this risk level. (see [below for nested schema](#nestedatt--pam_settings--keeper_ai--critical--policy_on_detection))
+- `terminate_session` (Boolean) Whether the session is **terminated** on a detection at this risk level.
+
+<a id="nestedatt--pam_settings--keeper_ai--critical--policy_on_detection"></a>
+### Nested Schema for `pam_settings.keeper_ai.critical.policy_on_detection`
+
+Read-Only:
+
+- `monitor` (Set of String) Tags that are only **monitored**; the session continues.
+- `terminate_session` (Set of String) Tags that **terminate the session** when detected.
+
+
+
+<a id="nestedatt--pam_settings--keeper_ai--high"></a>
+### Nested Schema for `pam_settings.keeper_ai.high`
+
+Read-Only:
+
+- `policy_on_detection` (Attributes) What happens on a detection of specific **tags** (commands or activities) at this risk level. (see [below for nested schema](#nestedatt--pam_settings--keeper_ai--high--policy_on_detection))
+- `terminate_session` (Boolean) Whether the session is **terminated** on a detection at this risk level.
+
+<a id="nestedatt--pam_settings--keeper_ai--high--policy_on_detection"></a>
+### Nested Schema for `pam_settings.keeper_ai.high.policy_on_detection`
+
+Read-Only:
+
+- `monitor` (Set of String) Tags that are only **monitored**; the session continues.
+- `terminate_session` (Set of String) Tags that **terminate the session** when detected.
+
+
+
+<a id="nestedatt--pam_settings--keeper_ai--low"></a>
+### Nested Schema for `pam_settings.keeper_ai.low`
+
+Read-Only:
+
+- `policy_on_detection` (Attributes) What happens on a detection of specific **tags** (commands or activities) at this risk level. (see [below for nested schema](#nestedatt--pam_settings--keeper_ai--low--policy_on_detection))
+
+<a id="nestedatt--pam_settings--keeper_ai--low--policy_on_detection"></a>
+### Nested Schema for `pam_settings.keeper_ai.low.policy_on_detection`
+
+Read-Only:
+
+- `monitor` (Set of String) Tags that are only **monitored**; the session continues.
+
+
+
+<a id="nestedatt--pam_settings--keeper_ai--medium"></a>
+### Nested Schema for `pam_settings.keeper_ai.medium`
+
+Read-Only:
+
+- `policy_on_detection` (Attributes) What happens on a detection of specific **tags** (commands or activities) at this risk level. (see [below for nested schema](#nestedatt--pam_settings--keeper_ai--medium--policy_on_detection))
+- `terminate_session` (Boolean) Whether the session is **terminated** on a detection at this risk level.
+
+<a id="nestedatt--pam_settings--keeper_ai--medium--policy_on_detection"></a>
+### Nested Schema for `pam_settings.keeper_ai.medium.policy_on_detection`
+
+Read-Only:
+
+- `monitor` (Set of String) Tags that are only **monitored**; the session continues.
+- `terminate_session` (Set of String) Tags that **terminate the session** when detected.

@@ -46,6 +46,22 @@ resource "commander_classic_pam_cloud" "full_fields" {
       elevation_string = "_REPLACE_WITH_GROUP_OR_ROLE_"
       elevation_expiry = "1h" # 5m to 365d, e.g. 30m, 2h, 1d12h30m; needs elevate = true
     }
+
+    # KeeperAI threat detection. Applied with `pam connection ai`. enabled = true
+    # needs connection.remote_browser_isolation and connection.connections_recording
+    # set to true: KeeperAI analyses recorded sessions.
+    keeper_ai {
+      enabled = true
+
+      critical {
+        terminate_session = true
+
+        policy_on_detection {
+          monitor           = ["systemctl status"]
+          terminate_session = ["rm -rf /", "shutdown"]
+        }
+      }
+    }
   }
 
   # ----------------------------------------------------------------

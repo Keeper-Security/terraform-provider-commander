@@ -223,12 +223,15 @@ func aiSetSpecs(m *CommonPamSettingsAiResourceModel) []string {
 	return specs
 }
 
+// pamAiBaseCommand builds `pam connection ai '<uid>' [--configuration=...]`.
+// An empty configuration is omitted: Commander then uses the record's only
+// PAM configuration link.
 func pamAiBaseCommand(recordUID, configuration string) []string {
-	return []string{
-		utils.CmdPamConnectionAi,
-		fmt.Sprintf("'%s'", recordUID),
-		utils.FlagArg(utils.FlagConfiguration, configuration),
+	parts := []string{utils.CmdPamConnectionAi, fmt.Sprintf("'%s'", recordUID)}
+	if configuration != "" {
+		parts = append(parts, utils.FlagArg(utils.FlagConfiguration, configuration))
 	}
+	return parts
 }
 
 // pamAiCommands returns the `pam connection ai` commands that move the stored
@@ -267,6 +270,16 @@ func pamAiCommands(recordUID, configuration string, plan, state *CommonPamSettin
 	}
 	return commands
 }
+
+// ApplyAiSettings writes (or removes) the KeeperAI settings of a record, for
+// resources that do not use ApplyPamSettings (PAM Cloud). The record must
+// already be linked to configuration.
+func ApplyAiSettings(ctx context.Context, apiManager *api.ApiManager, recordUID, configuration string, plan, state *CommonPamSettingsAiResourceModel) error {
+	return applyPamAiSettings(ctx, apiManager, recordUID, configuration, plan, state)
+}
+
+// AiConfigured reports whether the keeper_ai block is present with a value set.
+func AiConfigured(m *CommonPamSettingsAiResourceModel) bool { return aiConfigured(m) }
 
 // applyPamAiSettings writes (or removes) the KeeperAI settings of a record.
 func applyPamAiSettings(ctx context.Context, apiManager *api.ApiManager, recordUID, configuration string, plan, state *CommonPamSettingsAiResourceModel) error {

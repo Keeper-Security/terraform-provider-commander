@@ -56,7 +56,7 @@ func PamSettingsDataSourceAttributes(allowedProtocols []string) map[string]dsche
 			Computed:   true,
 			Attributes: TunnelDataSourceAttributes(),
 		},
-		"keeper_ai": aiDataSourceAttribute(),
+		"keeper_ai": PamSettingsAiDataSourceAttribute(),
 		"workflow":  PamWorkflowDataSourceAttribute(),
 		"jit":       PamSettingsJitDataSourceAttribute(),
 	}
@@ -402,8 +402,8 @@ func aiRiskLevelDataSourceAttribute(low bool) dschema.SingleNestedAttribute {
 	return dschema.SingleNestedAttribute{Computed: true, Description: description, MarkdownDescription: markdown, Attributes: attrs}
 }
 
-// aiDataSourceAttribute mirrors CommonPamSettingsAiBlock for data sources.
-func aiDataSourceAttribute() dschema.SingleNestedAttribute {
+// PamSettingsAiDataSourceAttribute mirrors CommonPamSettingsAiBlock for data sources.
+func PamSettingsAiDataSourceAttribute() dschema.SingleNestedAttribute {
 	return dschema.SingleNestedAttribute{
 		Computed:            true,
 		Description:         PamSettingsAiDescription,

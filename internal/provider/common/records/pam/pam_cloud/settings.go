@@ -46,6 +46,7 @@ type PamSettingsModel struct {
 	Configuration types.String                                  `tfsdk:"configuration"`
 	Connection    *PamConnectionModel                           `tfsdk:"connection"`
 	Jit           *pamrecords.CommonPamSettingsJitResourceModel `tfsdk:"jit"`
+	Ai            *pamrecords.CommonPamSettingsAiResourceModel  `tfsdk:"keeper_ai"`
 }
 
 // PamConnectionModel maps pam_settings.connection: the remote browser
@@ -104,7 +105,7 @@ func PamSettingsBlock() schema.SingleNestedBlock {
 	return schema.SingleNestedBlock{
 		Description:         PamSettingsDescription,
 		MarkdownDescription: PamSettingsMarkdownDescription,
-		Validators:          []validator.Object{pamrecords.PamSettingsRequiredFieldsValidator()},
+		Validators:          []validator.Object{pamrecords.PamSettingsRequiredFieldsValidator(), KeeperAiRequiresRecordingValidator()},
 		Attributes: map[string]schema.Attribute{
 			"configuration": schema.StringAttribute{
 				Optional:            true,
@@ -119,6 +120,7 @@ func PamSettingsBlock() schema.SingleNestedBlock {
 				MarkdownDescription: PamSettingsConnectionMarkdownDescription,
 				Attributes:          connectionAttributes(),
 			},
+			"keeper_ai": pamrecords.CommonPamSettingsAiBlock(),
 			"jit": schema.SingleNestedBlock{
 				Description:         pamrecords.PamSettingsJitDescription,
 				MarkdownDescription: pamrecords.PamSettingsJitMarkdownDescription,
@@ -145,7 +147,8 @@ func PamSettingsDataSourceAttribute() dschema.SingleNestedAttribute {
 				MarkdownDescription: PamSettingsConnectionMarkdownDescription,
 				Attributes:          pamremotebrowser.ConnectionDataSourceAttributes(),
 			},
-			"jit": pamrecords.PamSettingsJitDataSourceAttribute(),
+			"jit":       pamrecords.PamSettingsJitDataSourceAttribute(),
+			"keeper_ai": pamrecords.PamSettingsAiDataSourceAttribute(),
 		},
 	}
 }
@@ -334,7 +337,10 @@ func ApplyPamSettings(ctx context.Context, apiManager *api.ApiManager, recordUID
 			return err
 		}
 	}
-	return applyJit(ctx, apiManager, recordUID, plan, state)
+	if err := applyJit(ctx, apiManager, recordUID, plan, state); err != nil {
+		return err
+	}
+	return applyAi(ctx, apiManager, recordUID, plan, state)
 }
 
 // jitOf returns the jit block of m, or nil.
@@ -364,6 +370,43 @@ func jitChange(plan, state *PamSettingsModel) (configuration string, planJit, st
 		return configuration, planJit, nil, pamrecords.JitConfigured(planJit)
 	}
 	return configuration, planJit, stateJit, pamrecords.JitSettingsNeedApply(planJit, stateJit)
+}
+
+// aiOf returns the keeper_ai block of m, or nil.
+func aiOf(m *PamSettingsModel) *pamrecords.CommonPamSettingsAiResourceModel {
+	if m == nil {
+		return nil
+	}
+	return m.Ai
+}
+
+// aiChange decides what to do with the KeeperAI settings, as jitChange does for
+// JIT: the configuration to run `pam connection ai` against and the state to
+// compare with. A changed configuration starts from nothing, because the
+// settings belong to the configuration link.
+func aiChange(plan, state *PamSettingsModel) (configuration string, planAi, stateAi *pamrecords.CommonPamSettingsAiResourceModel, run bool) {
+	planAi, stateAi = aiOf(plan), aiOf(state)
+	configuration = configurationOf(plan)
+	if plan == nil {
+		// pam_settings removed: remove the settings from the old link.
+		configuration = configurationOf(state)
+		return configuration, nil, stateAi, pamrecords.AiConfigured(stateAi) && configuration != ""
+	}
+	if configuration == "" {
+		return "", planAi, stateAi, false
+	}
+	if configurationOf(state) != configuration {
+		return configuration, planAi, nil, pamrecords.AiConfigured(planAi)
+	}
+	return configuration, planAi, stateAi, pamrecords.AiSettingsNeedApply(planAi, stateAi)
+}
+
+func applyAi(ctx context.Context, apiManager *api.ApiManager, recordUID string, plan, state *PamSettingsModel) error {
+	configuration, planAi, stateAi, run := aiChange(plan, state)
+	if !run {
+		return nil
+	}
+	return pamrecords.ApplyAiSettings(ctx, apiManager, recordUID, configuration, planAi, stateAi)
 }
 
 func applyJit(ctx context.Context, apiManager *api.ApiManager, recordUID string, plan, state *PamSettingsModel) error {
@@ -487,8 +530,8 @@ func refreshPamSettings(ctx context.Context, rec *utils.VaultRecordGetResponse, 
 	if existing == nil {
 		return nil
 	}
-	// The JIT settings are not on the record: the resource read refreshes them.
-	out := &PamSettingsModel{Configuration: existing.Configuration, Jit: existing.Jit}
+	// The JIT and KeeperAI settings are not on the record: the resource read refreshes them.
+	out := &PamSettingsModel{Configuration: existing.Configuration, Jit: existing.Jit, Ai: existing.Ai}
 	if existing.Connection != nil {
 		remote := remoteConnection(ctx, rec)
 		if remote == nil {

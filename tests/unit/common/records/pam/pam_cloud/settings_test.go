@@ -539,3 +539,155 @@ func TestURLValidator(t *testing.T) {
 		}
 	}
 }
+
+// ---------------------------------------------------------------------------
+// KeeperAI
+// ---------------------------------------------------------------------------
+
+func aiEnabled(v bool) *pamrecords.CommonPamSettingsAiResourceModel {
+	return &pamrecords.CommonPamSettingsAiResourceModel{Enabled: types.BoolValue(v)}
+}
+
+func withAi(cfg string, ai *pamrecords.CommonPamSettingsAiResourceModel) *settings {
+	s := with(nil)
+	s.Configuration = types.StringValue(cfg)
+	s.Ai = ai
+	return s
+}
+
+func TestApplyPamSettings_Ai(t *testing.T) {
+	const link = `pam rbi edit --record='rec-uid' --configuration='cfg-uid'`
+	const aiBase = `pam connection ai 'rec-uid' --configuration='cfg-uid'`
+	const jitBase = `pam connection jit 'rec-uid' --configuration='cfg-uid'`
+
+	critical := &pamrecords.CommonPamSettingsAiResourceModel{
+		Enabled:  types.BoolValue(true),
+		Critical: &pamrecords.PamSettingsAiRiskLevelModel{TerminateSession: yes},
+	}
+	const criticalCmd = aiBase + ` --enabled on --unset='critical' --unset='high' --unset='medium' --unset='low' --set='critical.terminate=true'`
+
+	cases := []struct {
+		name        string
+		plan, state *settings
+		want        []string
+	}{
+		{"create: link, then KeeperAI", withAi("cfg-uid", aiEnabled(true)), nil, []string{link, aiBase + ` --enabled on`}},
+		{"create with risk levels", withAi("cfg-uid", critical), nil, []string{link, criticalCmd}},
+		{"create without keeper_ai: only the link", withAi("cfg-uid", nil), nil, []string{link}},
+		{"unchanged: nothing", withAi("cfg-uid", aiEnabled(true)), withAi("cfg-uid", aiEnabled(true)), nil},
+		{"enabled changed", withAi("cfg-uid", aiEnabled(false)), withAi("cfg-uid", aiEnabled(true)), []string{aiBase + ` --enabled off`}},
+		{"enabled removed: default", withAi("cfg-uid", &pamrecords.CommonPamSettingsAiResourceModel{}), withAi("cfg-uid", aiEnabled(true)),
+			[]string{aiBase + ` --enabled default`}},
+		{"pam_settings removed: settings removed from the old link", nil, withAi("cfg-uid", critical),
+			[]string{aiBase + ` --remove`, aiBase + ` --enabled default`}},
+		{"configuration changed: relink, then KeeperAI again",
+			withAi("cfg-2", critical), withAi("cfg-uid", critical),
+			[]string{`pam rbi edit --record='rec-uid' --configuration='cfg-2'`,
+				`pam connection ai 'rec-uid' --configuration='cfg-2' --enabled on --unset='critical' --unset='high' --unset='medium' --unset='low' --set='critical.terminate=true'`}},
+	}
+	for _, c := range cases {
+		got := applyCommands(t, c.plan, c.state)
+		if strings.Join(got, "\n") != strings.Join(c.want, "\n") {
+			t.Errorf("%s:\n got  %q\n want %q", c.name, got, c.want)
+		}
+	}
+
+	// JIT is written before KeeperAI.
+	both := withAi("cfg-uid", aiEnabled(true))
+	both.Jit = jit(elevateGroup)
+	got := applyCommands(t, both, nil)
+	want := []string{link,
+		jitBase + ` --elevate true --elevation-method='group' --elevation-string='wheel'`,
+		aiBase + ` --enabled on`}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Errorf("jit and keeper_ai order:\n got  %q\n want %q", got, want)
+	}
+}
+
+// The data source cannot read the configuration of a cloud record: the
+// KeeperAI read leaves --configuration out and Commander uses the only link.
+func TestReadAiSettings_NoConfiguration(t *testing.T) {
+	var commands []string
+	server := helpers.StartCommandServer(&helpers.CommandServer{}, func(cmd string, _ int) (string, interface{}) {
+		commands = append(commands, cmd)
+		return "", []string{"KeeperAI Settings for X (rec-uid):", "AI Threat Detection: on", "AI Session Terminate on Detection: default", "No risk-level KeeperAI settings configured."}
+	})
+	defer server.Close()
+	am := newApiManager(t, server.URL, server.Client())
+
+	got, err := pamrecords.ReadAiSettings(context.Background(), am, "rec-uid", "")
+	if err != nil || got == nil || !got.Enabled.Equal(yes) {
+		t.Fatalf("expected enabled settings, got %+v (err %v)", got, err)
+	}
+	if len(commands) != 1 || commands[0] != `pam connection ai 'rec-uid' --show` {
+		t.Errorf("unexpected command %q", commands)
+	}
+}
+
+func TestRead_Resource_KeepsAi(t *testing.T) {
+	existing := withAi("cfg-uid", aiEnabled(true))
+	got := read(record(storedConnection), existing)
+	if got == nil || got.Ai == nil || !got.Ai.Enabled.Equal(yes) {
+		t.Errorf("keeper_ai must be carried over from state, got %+v", got)
+	}
+}
+
+func TestSchema_Ai(t *testing.T) {
+	block := commonpamcloud.PamSettingsBlock()
+	ai, ok := block.Blocks["keeper_ai"].(schema.SingleNestedBlock)
+	if !ok {
+		t.Fatal("expected a keeper_ai block")
+	}
+	if _, ok := ai.Attributes["enabled"]; !ok {
+		t.Error("keeper_ai.enabled missing")
+	}
+	if _, ok := ai.Attributes["session_terminate"]; ok {
+		t.Error("keeper_ai.session_terminate was removed")
+	}
+	for _, level := range []string{"critical", "high", "medium", "low"} {
+		if _, ok := ai.Blocks[level]; !ok {
+			t.Errorf("keeper_ai.%s missing", level)
+		}
+	}
+	if _, ok := commonpamcloud.PamSettingsDataSourceAttribute().Attributes["keeper_ai"]; !ok {
+		t.Error("data source pam_settings must expose keeper_ai")
+	}
+}
+
+func TestKeeperAiRequiresRecordingValidator(t *testing.T) {
+	aiType := map[string]attr.Type{"enabled": types.BoolType}
+	connType := map[string]attr.Type{"remote_browser_isolation": types.BoolType, "connections_recording": types.BoolType}
+	objType := map[string]attr.Type{"keeper_ai": types.ObjectType{AttrTypes: aiType}, "connection": types.ObjectType{AttrTypes: connType}}
+
+	build := func(enabled types.Bool, conn *[2]types.Bool) types.Object {
+		ai := types.ObjectValueMust(aiType, map[string]attr.Value{"enabled": enabled})
+		c := types.ObjectNull(connType)
+		if conn != nil {
+			c = types.ObjectValueMust(connType, map[string]attr.Value{"remote_browser_isolation": conn[0], "connections_recording": conn[1]})
+		}
+		return types.ObjectValueMust(objType, map[string]attr.Value{"keeper_ai": ai, "connection": c})
+	}
+	cases := []struct {
+		name    string
+		enabled types.Bool
+		conn    *[2]types.Bool
+		valid   bool
+	}{
+		{"recorded", yes, &[2]types.Bool{yes, yes}, true},
+		{"not recorded", yes, &[2]types.Bool{yes, no}, false},
+		{"recording unset", yes, &[2]types.Bool{yes, types.BoolNull()}, false},
+		{"isolation off", yes, &[2]types.Bool{no, yes}, false},
+		{"no connection block", yes, nil, false},
+		{"disabled needs nothing", no, nil, true},
+		{"enabled unset needs nothing", types.BoolNull(), nil, true},
+		{"unknown recording is skipped", yes, &[2]types.Bool{yes, types.BoolUnknown()}, true},
+	}
+	for _, c := range cases {
+		var resp validator.ObjectResponse
+		commonpamcloud.KeeperAiRequiresRecordingValidator().ValidateObject(context.Background(),
+			validator.ObjectRequest{Path: path.Root("pam_settings"), ConfigValue: build(c.enabled, c.conn)}, &resp)
+		if got := !resp.Diagnostics.HasError(); got != c.valid {
+			t.Errorf("%s: valid = %v, want %v", c.name, got, c.valid)
+		}
+	}
+}

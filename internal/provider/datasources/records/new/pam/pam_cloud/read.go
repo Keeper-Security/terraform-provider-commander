@@ -81,7 +81,7 @@ func (d *PamCloudDataSource) Read(ctx context.Context, req datasource.ReadReques
 	data.AccountIdentifier = state.AccountIdentifier
 	data.PamSettings = commonpamcloud.PamSettingsFromRecord(ctx, &rec)
 
-	// JIT settings are not on the record; read them with `pam connection jit --show`.
+	// JIT and KeeperAI settings are not on the record; read them with `--show`.
 	// The configuration cannot be read for a cloud record, so Commander resolves it.
 	jit, err := commonpamrecords.ReadJitSettings(ctx, d.ApiManager, recordUID, "")
 	if err != nil {
@@ -94,6 +94,18 @@ func (d *PamCloudDataSource) Read(ctx context.Context, req datasource.ReadReques
 			data.PamSettings = commonpamcloud.EmptyPamSettings()
 		}
 		data.PamSettings.Jit = jit
+	}
+
+	ai, err := commonpamrecords.ReadAiSettings(ctx, d.ApiManager, recordUID, "")
+	if err != nil {
+		if !commonpamrecords.IsNotLinkedError(err) {
+			resp.Diagnostics.AddWarning(utils.ErrSummaryReadPamAiSettingsFailed, err.Error())
+		}
+	} else if ai != nil {
+		if data.PamSettings == nil {
+			data.PamSettings = commonpamcloud.EmptyPamSettings()
+		}
+		data.PamSettings.Ai = ai
 	}
 
 	if err := new_share.MapResponseToModel(rec.UserPermissions, &data.ShareModel); err != nil {
