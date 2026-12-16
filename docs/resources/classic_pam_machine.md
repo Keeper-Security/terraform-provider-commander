@@ -84,7 +84,7 @@ resource "commander_classic_pam_machine" "example" {
       checkout_needed          = true
       start_access_on_approval = false
       require_mfa              = true
-      access_duration          = "2h" # m | h | d
+      access_duration          = "2h" # 1-99 followed by m | h | d (at most two digits)
       allowed_days             = ["mon", "tue", "wed", "thu", "fri"]
       time_range               = "09:00-17:00"
 
@@ -95,7 +95,10 @@ resource "commander_classic_pam_machine" "example" {
 
         approvers = [
           { user = "approver@example.com" },
-          # Teams use the team UID. Escalation approvers get requests after escalation_after.
+          # A team approver takes the team UID (22 characters), not the team name: a name
+          # is rejected at plan time because Commander reports teams by UID. Find the UID
+          # with `enterprise-team --list` or in the Admin Console.
+          # Escalation approvers get requests after escalation_after.
           { team = "_REPLACE_WITH_TEAM_UID_", escalation = true, escalation_after = "30m" },
         ]
       }
@@ -714,7 +717,7 @@ Optional:
 
 Optional:
 
-- `access_duration` (String) How long access lasts, as a positive number followed by `m`, `h` or `d` (for example `30m`, `2h`, `1d`). Defaults to `1d`. Commander reports durations in their largest whole unit, so `90m` and `60m` are both shown as 1 hour.
+- `access_duration` (String) How long access lasts, as a positive number of **at most two digits** followed by `m`, `h` or `d` (for example `30m`, `2h`, `1d`; the longest is `99d`). Defaults to `1d`. Commander reports durations in their largest whole unit, so `90m` and `60m` are both shown as 1 hour.
 - `allowed_days` (Set of String) Days access is allowed: `mon`, `tue`, `wed`, `thu`, `fri`, `sat`, `sun`. Once set, removing all days recreates the workflow, because Commander cannot clear them.
 - `checkout_needed` (Boolean) Single-user **check-in/check-out** mode. Defaults to `false`.
 - `request_approval` (Block, Optional) What a user must provide, and **who must approve**, before access is granted. Leave it out for a workflow without approval, reason or ticket. (see [below for nested schema](#nestedblock--pam_settings--workflow--request_approval))
@@ -732,7 +735,7 @@ Read-Only:
 Optional:
 
 - `approvals_needed` (Number) **Required** when `request_approval` is set. Number of **approvals** required before access is granted. `0` means no approval. When greater than `0`, at least one approver is required.
-- `approvers` (Attributes Set) **Approvers**. Each has exactly one of `user` (email) or `team` (team **UID**). (see [below for nested schema](#nestedatt--pam_settings--workflow--request_approval--approvers))
+- `approvers` (Attributes Set) **Approvers**. Each has exactly one of `user` (email) or `team` (team **UID**, not the team name). (see [below for nested schema](#nestedatt--pam_settings--workflow--request_approval--approvers))
 - `require_reason` (Boolean) Require the user to give a **reason** for access. Defaults to `false`.
 - `require_ticket` (Boolean) Require the user to give a **ticket** number. Defaults to `false`.
 
@@ -743,7 +746,7 @@ Optional:
 
 - `escalation` (Boolean) Whether this approver is an **escalation** approver.
 - `escalation_after` (String) Time before a request escalates to this approver, as a positive number followed by `m`, `h` or `d`. Requires `escalation = true`.
-- `team` (String) **UID** of a team approver. Use the UID, not the team name: Commander reports teams by UID.
+- `team` (String) **UID** of a team approver (22 characters). Use the UID, not the team name: Commander reports teams by UID, so a name is rejected at plan time. Find it with `enterprise-team --list` or in the Admin Console.
 - `user` (String) **Email** of a user approver.
 
 

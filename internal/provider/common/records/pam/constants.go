@@ -439,8 +439,8 @@ const (
 	PamWorkflowRequireMfaDescription         = "Require MFA verification for access. Defaults to false."
 	PamWorkflowRequireMfaMarkdownDescription = "Require **MFA** verification for access. Defaults to `false`."
 
-	PamWorkflowAccessDurationDescription         = "How long access lasts, as a positive number followed by m, h or d (for example 30m, 2h, 1d). Defaults to 1d. Commander reports durations in their largest whole unit, so 90m and 60m are both shown as 1 hour."
-	PamWorkflowAccessDurationMarkdownDescription = "How long access lasts, as a positive number followed by `m`, `h` or `d` (for example `30m`, `2h`, `1d`). Defaults to `1d`. Commander reports durations in their largest whole unit, so `90m` and `60m` are both shown as 1 hour."
+	PamWorkflowAccessDurationDescription         = "How long access lasts, as a positive number of at most two digits followed by m, h or d (for example 30m, 2h, 1d; the longest is 99d). Defaults to 1d. Commander reports durations in their largest whole unit, so 90m and 60m are both shown as 1 hour."
+	PamWorkflowAccessDurationMarkdownDescription = "How long access lasts, as a positive number of **at most two digits** followed by `m`, `h` or `d` (for example `30m`, `2h`, `1d`; the longest is `99d`). Defaults to `1d`. Commander reports durations in their largest whole unit, so `90m` and `60m` are both shown as 1 hour."
 
 	PamWorkflowAllowedDaysDescription         = "Days access is allowed: mon, tue, wed, thu, fri, sat, sun. Once set, removing all days recreates the workflow, because Commander cannot clear them."
 	PamWorkflowAllowedDaysMarkdownDescription = "Days access is allowed: `mon`, `tue`, `wed`, `thu`, `fri`, `sat`, `sun`. Once set, removing all days recreates the workflow, because Commander cannot clear them."
@@ -451,14 +451,14 @@ const (
 	PamWorkflowTimezoneDescription         = "Time zone of allowed_days and time_range, as stored by Commander. Commander uses the local time zone of the host running Commander or Service Mode (for example Etc/UTC); it cannot be set."
 	PamWorkflowTimezoneMarkdownDescription = "Time zone of `allowed_days` and `time_range`, as stored by Commander. Commander uses the local time zone of the host running Commander or Service Mode (for example `Etc/UTC`); it cannot be set."
 
-	PamWorkflowApproversDescription         = "Approvers. Each has exactly one of user (email) or team (team UID)."
-	PamWorkflowApproversMarkdownDescription = "**Approvers**. Each has exactly one of `user` (email) or `team` (team **UID**)."
+	PamWorkflowApproversDescription         = "Approvers. Each has exactly one of user (email) or team (team UID, not the team name)."
+	PamWorkflowApproversMarkdownDescription = "**Approvers**. Each has exactly one of `user` (email) or `team` (team **UID**, not the team name)."
 
 	PamWorkflowApproverUserDescription         = "Email of a user approver."
 	PamWorkflowApproverUserMarkdownDescription = "**Email** of a user approver."
 
-	PamWorkflowApproverTeamDescription         = "UID of a team approver. Use the UID, not the team name: Commander reports teams by UID."
-	PamWorkflowApproverTeamMarkdownDescription = "**UID** of a team approver. Use the UID, not the team name: Commander reports teams by UID."
+	PamWorkflowApproverTeamDescription         = "UID of a team approver (22 characters). Use the UID, not the team name: Commander reports teams by UID, so a name is rejected at plan time. Find it with `enterprise-team --list` or in the Admin Console."
+	PamWorkflowApproverTeamMarkdownDescription = "**UID** of a team approver (22 characters). Use the UID, not the team name: Commander reports teams by UID, so a name is rejected at plan time. Find it with `enterprise-team --list` or in the Admin Console."
 
 	PamWorkflowApproverEscalationDescription         = "Whether this approver is an escalation approver."
 	PamWorkflowApproverEscalationMarkdownDescription = "Whether this approver is an **escalation** approver."

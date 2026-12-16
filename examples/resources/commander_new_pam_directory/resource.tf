@@ -129,7 +129,7 @@ resource "commander_new_pam_directory" "full" {
       checkout_needed          = true
       start_access_on_approval = false
       require_mfa              = true
-      access_duration          = "2h" # m | h | d
+      access_duration          = "2h" # 1-99 followed by m | h | d (at most two digits)
       allowed_days             = ["mon", "tue", "wed", "thu", "fri"]
       time_range               = "09:00-17:00"
 
@@ -140,7 +140,10 @@ resource "commander_new_pam_directory" "full" {
 
         approvers = [
           { user = "approver@example.com" },
-          # Teams use the team UID. Escalation approvers get requests after escalation_after.
+          # A team approver takes the team UID (22 characters), not the team name: a name
+          # is rejected at plan time because Commander reports teams by UID. Find the UID
+          # with `enterprise-team --list` or in the Admin Console.
+          # Escalation approvers get requests after escalation_after.
           { team = "_REPLACE_WITH_TEAM_UID_", escalation = true, escalation_after = "30m" },
         ]
       }
