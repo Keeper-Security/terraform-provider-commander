@@ -47,6 +47,7 @@ type PamSettingsModel struct {
 	Connection    *PamConnectionModel                           `tfsdk:"connection"`
 	Jit           *pamrecords.CommonPamSettingsJitResourceModel `tfsdk:"jit"`
 	Ai            *pamrecords.CommonPamSettingsAiResourceModel  `tfsdk:"keeper_ai"`
+	Workflow      *pamrecords.PamWorkflowModel                  `tfsdk:"workflow"`
 }
 
 // PamConnectionModel maps pam_settings.connection: the remote browser
@@ -121,6 +122,7 @@ func PamSettingsBlock() schema.SingleNestedBlock {
 				Attributes:          connectionAttributes(),
 			},
 			"keeper_ai": pamrecords.CommonPamSettingsAiBlock(),
+			"workflow":  pamrecords.CommonPamSettingsWorkflowBlock(),
 			"jit": schema.SingleNestedBlock{
 				Description:         pamrecords.PamSettingsJitDescription,
 				MarkdownDescription: pamrecords.PamSettingsJitMarkdownDescription,
@@ -149,6 +151,7 @@ func PamSettingsDataSourceAttribute() dschema.SingleNestedAttribute {
 			},
 			"jit":       pamrecords.PamSettingsJitDataSourceAttribute(),
 			"keeper_ai": pamrecords.PamSettingsAiDataSourceAttribute(),
+			"workflow":  pamrecords.PamWorkflowDataSourceAttribute(),
 		},
 	}
 }
@@ -340,7 +343,27 @@ func ApplyPamSettings(ctx context.Context, apiManager *api.ApiManager, recordUID
 	if err := applyJit(ctx, apiManager, recordUID, plan, state); err != nil {
 		return err
 	}
-	return applyAi(ctx, apiManager, recordUID, plan, state)
+	if err := applyAi(ctx, apiManager, recordUID, plan, state); err != nil {
+		return err
+	}
+	return applyWorkflow(ctx, apiManager, recordUID, plan, state)
+}
+
+// workflowOf returns the workflow block of m, or nil.
+func workflowOf(m *PamSettingsModel) *pamrecords.PamWorkflowModel {
+	if m == nil {
+		return nil
+	}
+	return m.Workflow
+}
+
+// applyWorkflow moves the record's workflow from state to plan with
+// `pam workflow`. The workflow is stored by the Keeper router, so it does not
+// depend on the configuration link. ApplyWorkflow fills in what Commander
+// stored (the time zone) in plan.Workflow; when pam_settings is removed the
+// workflow is deleted.
+func applyWorkflow(ctx context.Context, apiManager *api.ApiManager, recordUID string, plan, state *PamSettingsModel) error {
+	return pamrecords.ApplyWorkflow(ctx, apiManager, recordUID, workflowOf(plan), workflowOf(state))
 }
 
 // jitOf returns the jit block of m, or nil.
@@ -530,8 +553,8 @@ func refreshPamSettings(ctx context.Context, rec *utils.VaultRecordGetResponse, 
 	if existing == nil {
 		return nil
 	}
-	// The JIT and KeeperAI settings are not on the record: the resource read refreshes them.
-	out := &PamSettingsModel{Configuration: existing.Configuration, Jit: existing.Jit, Ai: existing.Ai}
+	// The JIT, KeeperAI and workflow settings are not on the record: the resource read refreshes them.
+	out := &PamSettingsModel{Configuration: existing.Configuration, Jit: existing.Jit, Ai: existing.Ai, Workflow: existing.Workflow}
 	if existing.Connection != nil {
 		remote := remoteConnection(ctx, rec)
 		if remote == nil {

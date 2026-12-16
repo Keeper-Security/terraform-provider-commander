@@ -691,3 +691,134 @@ func TestKeeperAiRequiresRecordingValidator(t *testing.T) {
 		}
 	}
 }
+
+// ---------------------------------------------------------------------------
+// Workflow
+// ---------------------------------------------------------------------------
+
+// workflowRead mirrors `pam workflow read --format json` through Service Mode
+// for a workflow with 1 approval needed, a 2 hour duration and one user approver.
+func workflowRead() map[string]interface{} {
+	return map[string]interface{}{
+		"record_uid": "rec-uid",
+		"parameters": map[string]interface{}{
+			"approvals_needed": 1, "checkout_needed": true, "start_access_on_approval": false,
+			"require_reason": true, "require_ticket": false, "require_mfa": false,
+			"access_duration": "2 hours",
+			"allowed_times":   map[string]interface{}{"allowed_days": []string{"Monday"}, "time_ranges": []string{"09:00-17:00"}, "timezone": "Etc/UTC"},
+		},
+		"approvers": []map[string]interface{}{{"escalation": false, "type": "user", "email": "a@example.com"}},
+	}
+}
+
+func cloudWorkflow() *pamrecords.PamWorkflowModel {
+	return &pamrecords.PamWorkflowModel{
+		CheckoutNeeded: yes, StartAccessOnApproval: no, RequireMfa: no,
+		AccessDuration: types.StringValue("2h"), AllowedDays: set("mon"),
+		TimeRange: types.StringValue("09:00-17:00"), Timezone: types.StringUnknown(),
+		RequestApproval: &pamrecords.PamWorkflowRequestApprovalModel{
+			ApprovalsNeeded: types.Int32Value(1), RequireReason: yes, RequireTicket: no,
+			Approvers: []pamrecords.PamWorkflowApproverModel{{
+				User: types.StringValue("a@example.com"), Team: types.StringNull(), Escalation: types.BoolNull(), EscalationAfter: types.StringNull(),
+			}},
+		},
+	}
+}
+
+func withWorkflow(w *pamrecords.PamWorkflowModel) *settings {
+	s := with(nil) // configuration cfg-uid
+	s.Workflow = w
+	return s
+}
+
+// applyWorkflowCommands runs ApplyPamSettings against a mock that has a stored
+// workflow when stored is true, and returns the commands sent, reads excluded.
+func applyWorkflowCommands(t *testing.T, plan, state *settings, stored bool) []string {
+	t.Helper()
+	var commands []string
+	server := helpers.StartCommandServer(&helpers.CommandServer{}, func(cmd string, _ int) (string, interface{}) {
+		if strings.HasPrefix(cmd, "pam workflow read") {
+			if stored {
+				return "", workflowRead()
+			}
+			return "", map[string]interface{}{"status": "no_workflow"}
+		}
+		commands = append(commands, cmd)
+		return "", nil
+	})
+	defer server.Close()
+	am := newApiManager(t, server.URL, server.Client())
+	if err := commonpamcloud.ApplyPamSettings(context.Background(), am, "rec-uid", plan, state); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	return commands
+}
+
+func TestApplyPamSettings_Workflow(t *testing.T) {
+	const link = `pam rbi edit --record='rec-uid' --configuration='cfg-uid'`
+
+	// Create: link, then the workflow (created with 0 approvals, approver added, count set).
+	plan := withWorkflow(cloudWorkflow())
+	got := applyWorkflowCommands(t, plan, nil, true)
+	if len(got) < 4 || got[0] != link ||
+		!strings.HasPrefix(got[1], `pam workflow create 'rec-uid' --approvals-needed 0`) ||
+		got[2] != `pam workflow add-approver 'rec-uid' --user='a@example.com' --format json` ||
+		got[len(got)-1] != `pam workflow update 'rec-uid' --approvals-needed 1 --format json` {
+		t.Errorf("create sequence unexpected: %q", got)
+	}
+	// What Commander stored fills in the computed time zone, and the configured spelling is kept.
+	if !plan.Workflow.Timezone.Equal(types.StringValue("Etc/UTC")) || !plan.Workflow.AccessDuration.Equal(types.StringValue("2h")) {
+		t.Errorf("plan not updated from the read: timezone %v, duration %v", plan.Workflow.Timezone, plan.Workflow.AccessDuration)
+	}
+
+	// Unchanged: nothing is sent, and the stored time zone carries over.
+	state := withWorkflow(cloudWorkflow())
+	state.Workflow.Timezone = types.StringValue("Etc/UTC")
+	unchanged := withWorkflow(cloudWorkflow())
+	if got := applyWorkflowCommands(t, unchanged, state, true); len(got) != 0 {
+		t.Errorf("unchanged workflow must send nothing, got %q", got)
+	}
+	if !unchanged.Workflow.Timezone.Equal(types.StringValue("Etc/UTC")) {
+		t.Errorf("time zone must come from state, got %v", unchanged.Workflow.Timezone)
+	}
+
+	// pam_settings removed: the workflow is deleted.
+	if got := applyWorkflowCommands(t, nil, state, true); len(got) != 1 || got[0] != `pam workflow delete 'rec-uid' --format json` {
+		t.Errorf("removing pam_settings must delete the workflow, got %q", got)
+	}
+	// workflow block removed: deleted too.
+	if got := applyWorkflowCommands(t, withWorkflow(nil), state, true); len(got) != 1 || got[0] != `pam workflow delete 'rec-uid' --format json` {
+		t.Errorf("removing the workflow block must delete it, got %q", got)
+	}
+	// Without a workflow block nothing about workflows is sent.
+	if got := applyWorkflowCommands(t, withWorkflow(nil), nil, false); len(got) != 1 || got[0] != link {
+		t.Errorf("only the link expected, got %q", got)
+	}
+}
+
+func TestRead_Resource_KeepsWorkflow(t *testing.T) {
+	existing := withWorkflow(cloudWorkflow())
+	if got := read(record(storedConnection), existing); got == nil || got.Workflow == nil {
+		t.Errorf("workflow must be carried over from state, got %+v", got)
+	}
+}
+
+func TestSchema_Workflow(t *testing.T) {
+	wfBlock, ok := commonpamcloud.PamSettingsBlock().Blocks["workflow"].(schema.SingleNestedBlock)
+	if !ok {
+		t.Fatal("expected a workflow block")
+	}
+	for _, name := range []string{"checkout_needed", "start_access_on_approval", "require_mfa", "access_duration", "allowed_days", "time_range", "timezone"} {
+		if _, ok := wfBlock.Attributes[name]; !ok {
+			t.Errorf("workflow.%s missing", name)
+		}
+	}
+	if _, ok := wfBlock.Attributes["request_approval"]; !ok {
+		if _, ok := wfBlock.Blocks["request_approval"]; !ok {
+			t.Error("workflow.request_approval missing")
+		}
+	}
+	if _, ok := commonpamcloud.PamSettingsDataSourceAttribute().Attributes["workflow"]; !ok {
+		t.Error("data source pam_settings must expose workflow")
+	}
+}

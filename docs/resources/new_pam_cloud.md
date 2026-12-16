@@ -80,6 +80,34 @@ resource "commander_new_pam_cloud" "full_fields" {
         }
       }
     }
+
+    # Access request workflow (optional). Applied with `pam workflow`; needs the
+    # "Can manage workflow settings" enforcement. Times use the time zone of the
+    # host running Commander / Service Mode, reported in the read-only `timezone`.
+    workflow {
+      checkout_needed          = true
+      start_access_on_approval = false
+      require_mfa              = false
+      access_duration          = "2h" # 1-99 followed by m | h | d (at most two digits)
+      allowed_days             = ["mon", "tue", "wed", "thu", "fri"]
+      time_range               = "09:00-17:00"
+
+      request_approval {
+        approvals_needed = 1 # 0 needs no approval; more than 0 needs at least one approver
+        require_reason   = true
+        require_ticket   = false
+
+        approvers = [
+          { user = "approver@example.com" },
+
+          # A team approver takes the team UID (22 characters), not the team name: a name
+          # is rejected at plan time because Commander reports teams by UID. Find the UID
+          # with `enterprise-team --list` or in the Admin Console.
+          # Escalation approvers get requests after escalation_after.
+          # { team = "_REPLACE_WITH_TEAM_UID_", escalation = true, escalation_after = "30m" },
+        ]
+      }
+    }
   }
 
   # ----------------------------------------------------------------
@@ -125,6 +153,7 @@ Optional:
 - `connection` (Block, Optional) **Connection** settings for the PAM cloud record. Only the settings you set are sent to Commander; a setting you remove is reset to its default. (see [below for nested schema](#nestedblock--pam_settings--connection))
 - `jit` (Block, Optional) **Just-In-Time (JIT)** access settings for the PAM record. Requires `configuration` to be set. (see [below for nested schema](#nestedblock--pam_settings--jit))
 - `keeper_ai` (Block, Optional) **KeeperAI** threat detection settings for the PAM record. Requires `configuration` to be set. (see [below for nested schema](#nestedblock--pam_settings--keeper_ai))
+- `workflow` (Block, Optional) Access request **workflow** (approvals, check-out, time limits) for the PAM record, managed with `pam workflow`. Requires the **Can manage workflow settings** enforcement. (see [below for nested schema](#nestedblock--pam_settings--workflow))
 
 <a id="nestedblock--pam_settings--connection"></a>
 ### Nested Schema for `pam_settings.connection`
@@ -246,6 +275,46 @@ Optional:
 
 - `monitor` (Set of String) Tags that are only **monitored**; the session continues.
 - `terminate_session` (Set of String) Tags that **terminate the session** when detected.
+
+
+
+
+<a id="nestedblock--pam_settings--workflow"></a>
+### Nested Schema for `pam_settings.workflow`
+
+Optional:
+
+- `access_duration` (String) How long access lasts, as a positive number of **at most two digits** followed by `m`, `h` or `d` (for example `30m`, `2h`, `1d`; the longest is `99d`). Defaults to `1d`. Commander reports durations in their largest whole unit, so `90m` and `60m` are both shown as 1 hour.
+- `allowed_days` (Set of String) Days access is allowed: `mon`, `tue`, `wed`, `thu`, `fri`, `sat`, `sun`. Once set, removing all days recreates the workflow, because Commander cannot clear them.
+- `checkout_needed` (Boolean) Single-user **check-in/check-out** mode. Defaults to `false`.
+- `request_approval` (Block, Optional) What a user must provide, and **who must approve**, before access is granted. Leave it out for a workflow without approval, reason or ticket. (see [below for nested schema](#nestedblock--pam_settings--workflow--request_approval))
+- `require_mfa` (Boolean) Require **MFA** verification for access. Defaults to `false`.
+- `start_access_on_approval` (Boolean) Start the access timer **when approved**, instead of when checked out. Defaults to `false`.
+- `time_range` (String) Time of day access is allowed, as `HH:MM-HH:MM` (24-hour), in the time zone reported by `timezone`. Removing it recreates the workflow, because Commander cannot clear it.
+
+Read-Only:
+
+- `timezone` (String) Time zone of `allowed_days` and `time_range`, as stored by Commander. Commander uses the local time zone of the host running Commander or Service Mode (for example `Etc/UTC`); it cannot be set.
+
+<a id="nestedblock--pam_settings--workflow--request_approval"></a>
+### Nested Schema for `pam_settings.workflow.request_approval`
+
+Optional:
+
+- `approvals_needed` (Number) **Required** when `request_approval` is set. Number of **approvals** required before access is granted. `0` means no approval. When greater than `0`, at least one approver is required.
+- `approvers` (Attributes Set) **Approvers**. Each has exactly one of `user` (email) or `team` (team **UID**, not the team name). (see [below for nested schema](#nestedatt--pam_settings--workflow--request_approval--approvers))
+- `require_reason` (Boolean) Require the user to give a **reason** for access. Defaults to `false`.
+- `require_ticket` (Boolean) Require the user to give a **ticket** number. Defaults to `false`.
+
+<a id="nestedatt--pam_settings--workflow--request_approval--approvers"></a>
+### Nested Schema for `pam_settings.workflow.request_approval.approvers`
+
+Optional:
+
+- `escalation` (Boolean) Whether this approver is an **escalation** approver.
+- `escalation_after` (String) Time before a request escalates to this approver, as a positive number followed by `m`, `h` or `d`. Requires `escalation = true`.
+- `team` (String) **UID** of a team approver (22 characters). Use the UID, not the team name: Commander reports teams by UID, so a name is rejected at plan time. Find it with `enterprise-team --list` or in the Admin Console.
+- `user` (String) **Email** of a user approver.
 
 ## Import
 

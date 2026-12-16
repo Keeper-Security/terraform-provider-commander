@@ -81,7 +81,7 @@ func (d *PamCloudDataSource) Read(ctx context.Context, req datasource.ReadReques
 	data.AccountIdentifier = state.AccountIdentifier
 	data.PamSettings = commonpamcloud.PamSettingsFromRecord(ctx, &rec)
 
-	// JIT and KeeperAI settings are not on the record; read them with `--show`.
+	// JIT, KeeperAI and workflow settings are not on the record; read them with `--show` and `pam workflow read`.
 	// The configuration cannot be read for a cloud record, so Commander resolves it.
 	jit, err := commonpamrecords.ReadJitSettings(ctx, d.ApiManager, recordUID, "")
 	if err != nil {
@@ -106,6 +106,17 @@ func (d *PamCloudDataSource) Read(ctx context.Context, req datasource.ReadReques
 			data.PamSettings = commonpamcloud.EmptyPamSettings()
 		}
 		data.PamSettings.Ai = ai
+	}
+
+	// The workflow is stored by the Keeper router and needs no PAM configuration.
+	workflow, err := commonpamrecords.ReadWorkflow(ctx, d.ApiManager, recordUID)
+	if err != nil {
+		resp.Diagnostics.AddWarning(utils.ErrSummaryReadPamWorkflowFailed, err.Error())
+	} else if workflow != nil {
+		if data.PamSettings == nil {
+			data.PamSettings = commonpamcloud.EmptyPamSettings()
+		}
+		data.PamSettings.Workflow = workflow
 	}
 
 	if err := new_share.MapResponseToModel(rec.UserPermissions, &data.ShareModel); err != nil {

@@ -76,7 +76,7 @@ func (r *PamCloudResource) Read(ctx context.Context, req resource.ReadRequest, r
 		return
 	}
 
-	// JIT and KeeperAI settings are not on the record; read them with `--show`.
+	// JIT, KeeperAI and workflow settings are not on the record; read them with `--show` and `pam workflow read`.
 	if state.PamSettings != nil {
 		jit, err := commonpamrecords.RefreshJitSettings(ctx, r.ApiManager, id, state.PamSettings.Configuration, state.PamSettings.Jit)
 		if err != nil {
@@ -89,6 +89,12 @@ func (r *PamCloudResource) Read(ctx context.Context, req resource.ReadRequest, r
 			resp.Diagnostics.AddWarning(utils.ErrSummaryReadPamAiSettingsFailed, err.Error())
 		}
 		state.PamSettings.Ai = ai
+
+		workflow, err := commonpamrecords.RefreshWorkflow(ctx, r.ApiManager, id, state.PamSettings.Workflow)
+		if err != nil {
+			resp.Diagnostics.AddWarning(utils.ErrSummaryReadPamWorkflowFailed, err.Error())
+		}
+		state.PamSettings.Workflow = workflow
 	}
 
 	if err := new_share.MapResponseToModel(rec.UserPermissions, &state.ShareModel); err != nil {
