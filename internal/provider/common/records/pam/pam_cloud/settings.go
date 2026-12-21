@@ -322,21 +322,12 @@ func PamSettingsCommand(recordUID string, plan, state *PamSettingsModel) string 
 	return strings.Join(append(parts, flags...), " ")
 }
 
-// cloudCommandUnsupported is Commander's error for record types that
-// `pam rbi edit` does not support.
-const cloudCommandUnsupported = "cannot be set up for RBI connections"
-
 // ApplyPamSettings applies pam_settings to a PAM Cloud record: the connection
 // settings (and the configuration link) with `pam rbi edit`, then the JIT
 // settings with `pam connection jit`, which needs the configuration link.
 func ApplyPamSettings(ctx context.Context, apiManager *api.ApiManager, recordUID string, plan, state *PamSettingsModel) error {
 	if command := PamSettingsCommand(recordUID, plan, state); command != "" {
 		if _, err := apiManager.ExecuteCommand(ctx, command, utils.ErrSummaryApplyPamSettingsFailed); err != nil {
-			if strings.Contains(err.Error(), cloudCommandUnsupported) {
-				return fmt.Errorf("%w\n\nThis Commander version does not support pam_settings on PAM Cloud records: "+
-					"pam rbi edit accepts pamCloudResource only in Commander builds that include the cloud support change "+
-					"(Commander pull request #2621, released in 18.1.13)", err)
-			}
 			return err
 		}
 	}

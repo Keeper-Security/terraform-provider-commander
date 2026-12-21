@@ -169,25 +169,6 @@ func TestApplyPamSettings_SendsOneCommand(t *testing.T) {
 	}
 }
 
-// A Commander build without cloud support rejects the record type; the
-// provider must say what is missing.
-func TestApplyPamSettings_UnsupportedCommanderHint(t *testing.T) {
-	mock := &helpers.CommandServer{}
-	server := helpers.StartCommandServerWithResultHook(mock, nil, func(cmd string, _ int) (int, []byte) {
-		if strings.Contains(cmd, "pam rbi edit") {
-			return http.StatusInternalServerError, []byte(`{"status":"error","error":"Unexpected error: pam rbi edit: Record x of type pamCloudResource cannot be set up for RBI connections. RBI connection records must be of type: pamRemoteBrowser"}`)
-		}
-		return 0, nil
-	})
-	defer server.Close()
-	am := newApiManager(t, server.URL, server.Client())
-
-	err := commonpamcloud.ApplyPamSettings(context.Background(), am, "rec-uid", with(func(c *connection) { c.KeyEvents = yes }), nil)
-	if err == nil || !strings.Contains(err.Error(), "#2621") {
-		t.Fatalf("expected a Commander version hint, got %v", err)
-	}
-}
-
 // ---------------------------------------------------------------------------
 // Read
 // ---------------------------------------------------------------------------
