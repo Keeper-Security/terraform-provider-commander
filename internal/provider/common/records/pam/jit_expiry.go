@@ -15,11 +15,12 @@ import (
 )
 
 // The JIT elevation expiry is the time after which the elevated privilege
-// ends. `pam connection jit --elevation-expiry` accepts a duration
-// (<n>d<n>h<n>m, units in that order, or a whole number of minutes) between
-// 5 minutes and 365 days, and prints it back as "1 day 12 hours 30 minutes".
-// The functions below mirror that parsing so a bad value fails at plan time and
-// so the printed value can be compared with the configured one.
+// ends. `pam connection jit --elevation-expiry` accepts a duration between 5
+// minutes and 365 days and prints it back as "1 day 12 hours 30 minutes". The
+// provider accepts a single value in one unit only (10m, 10h or 10d), not a
+// combination of units. The functions below parse that form so a bad value
+// fails at plan time, and so the printed value can be compared with the
+// configured one.
 
 const (
 	minutesPerHour = 60
@@ -31,75 +32,48 @@ const (
 )
 
 var (
-	expiryDurationPattern = regexp.MustCompile(`^(?:([0-9]+)d)?(?:([0-9]+)h)?(?:([0-9]+)m)?$`)
-	expiryWholeNumber     = regexp.MustCompile(`^[0-9]+$`)
+	expiryDurationPattern = regexp.MustCompile(`^([0-9]+)([dhm])$`)
 	expiryPrintedPart     = regexp.MustCompile(`(\d+)\s*(day|hour|minute|second)s?`)
 )
 
-// ParseElevationExpiry converts an elevation expiry such as "30m", "2h",
-// "1d12h30m" or "90" (minutes) to minutes, with the rules of Commander.
+// ParseElevationExpiry converts an elevation expiry such as "30m", "2h" or
+// "10d" to minutes.
 func ParseElevationExpiry(value string) (int, error) {
 	text := strings.ToLower(strings.TrimSpace(value))
-	invalid := fmt.Errorf("invalid elevation expiry %q: invalid format, only a single value such as 10d, 10h or 10m can be used, "+
-		"not a combination of days, hours and minutes", value)
-
-	total := 0
-	if expiryWholeNumber.MatchString(text) {
-		minutes, err := strconv.Atoi(text)
-		if err != nil {
-			return 0, invalid
-		}
-		total = minutes
-	} else {
-		match := expiryDurationPattern.FindStringSubmatch(text)
-		if text == "" || match == nil {
-			return 0, invalid
-		}
-		units := []struct {
-			name    string
-			limit   int
-			minutes int
-		}{{"d", 0, minutesPerDay}, {"h", 23, minutesPerHour}, {"m", 59, 1}}
-		leading := true
-		for i, u := range units {
-			if match[i+1] == "" {
-				continue
-			}
-			amount, err := strconv.Atoi(match[i+1])
-			if err != nil {
-				return 0, invalid
-			}
-			if !leading && amount > u.limit {
-				return 0, fmt.Errorf("invalid elevation expiry %q: %d%s is too large after a larger unit (maximum %d%s)",
-					value, amount, u.name, u.limit, u.name)
-			}
-			leading = false
-			total += amount * u.minutes
-		}
+	match := expiryDurationPattern.FindStringSubmatch(text)
+	if match == nil {
+		return 0, fmt.Errorf("invalid elevation expiry %q: invalid format, only a single value such as 10d, 10h or 10m can be used, "+
+			"not a combination of days, hours and minutes", value)
 	}
+	amount, err := strconv.Atoi(match[1])
+	if err != nil {
+		return 0, fmt.Errorf("elevation expiry %q is out of range: it must be between 5m and 365d", value)
+	}
+	perUnit := map[string]int{"d": minutesPerDay, "h": minutesPerHour, "m": 1}[match[2]]
+	if amount > ElevationExpiryMaxMinutes {
+		return 0, fmt.Errorf("elevation expiry %q is out of range: it must be between 5m and 365d", value)
+	}
+	total := amount * perUnit
 	if total < ElevationExpiryMinMinutes || total > ElevationExpiryMaxMinutes {
 		return 0, fmt.Errorf("elevation expiry %q is out of range: it must be between 5m and 365d", value)
 	}
 	return total, nil
 }
 
-// formatElevationExpiry writes minutes as <n>d<n>h<n>m, leaving out zero units.
+// formatElevationExpiry writes minutes in the largest single unit that holds
+// them exactly: 1440 as "1d", 90 as "90m".
 func formatElevationExpiry(minutes int) string {
-	var b strings.Builder
-	if d := minutes / minutesPerDay; d > 0 {
-		fmt.Fprintf(&b, "%dd", d)
+	switch {
+	case minutes%minutesPerDay == 0:
+		return fmt.Sprintf("%dd", minutes/minutesPerDay)
+	case minutes%minutesPerHour == 0:
+		return fmt.Sprintf("%dh", minutes/minutesPerHour)
 	}
-	if h := minutes % minutesPerDay / minutesPerHour; h > 0 {
-		fmt.Fprintf(&b, "%dh", h)
-	}
-	if m := minutes % minutesPerHour; m > 0 {
-		fmt.Fprintf(&b, "%dm", m)
-	}
-	return b.String()
+	return fmt.Sprintf("%dm", minutes)
 }
 
 // parsePrintedElevationExpiry reads the expiry `pam connection jit --show`
-// prints, such as "1 day 12 hours 30 minutes", as <n>d<n>h<n>m. It returns
+// prints, such as "1 day 12 hours 30 minutes", as a single value ("2190m"). It returns
 // null for "not set" or anything it cannot read as a duration. Seconds, which
 // the command does not accept, are dropped.
 func parsePrintedElevationExpiry(printed string) types.String {
@@ -153,7 +127,7 @@ type elevationExpiryValidator struct{}
 func ElevationExpiryValidator() validator.String { return elevationExpiryValidator{} }
 
 func (elevationExpiryValidator) Description(_ context.Context) string {
-	return "Must be <n>d<n>h<n>m or a whole number of minutes, from 5m to 365d."
+	return "Must be a single value such as 10m, 10h or 10d, from 5m to 365d."
 }
 
 func (v elevationExpiryValidator) MarkdownDescription(ctx context.Context) string {

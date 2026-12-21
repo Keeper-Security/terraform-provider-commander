@@ -17,15 +17,15 @@ import (
 
 func TestParseElevationExpiry(t *testing.T) {
 	valid := map[string]int{
-		"5": 5, "30": 30, "30m": 30, "2h": 120, "1d": 1440, "1d12h30m": 2190, " 2H ": 120,
-		"36h36m": 2196, "364d23h59m": 525599, "365d": 525600, "5m": 5,
+		"30m": 30, "2h": 120, "1d": 1440, " 2H ": 120, "10d": 14400, "10h": 600, "36h": 2160,
+		"525600m": 525600, "365d": 525600, "5m": 5, "8760h": 525600,
 	}
 	for in, want := range valid {
 		if got, err := commonpamrecords.ParseElevationExpiry(in); err != nil || got != want {
 			t.Errorf("%q: got %d (err %v), want %d", in, got, err, want)
 		}
 	}
-	for _, in := range []string{"", "abc", "1h1d", "4m", "366d", "365d1m", "1d25h", "1h60m", "1.5h", "10s", "-5m", "1 d"} {
+	for _, in := range []string{"", "abc", "1d12h30m", "1h30m", "1d12h", "1h1d", "30", "5", "4m", "366d", "525601m", "8761h", "1.5h", "10s", "10dy", "-5m", "1 d"} {
 		if got, err := commonpamrecords.ParseElevationExpiry(in); err == nil {
 			t.Errorf("%q: expected an error, got %d", in, got)
 		}
@@ -58,7 +58,7 @@ func TestJitElevationExpiryValidator(t *testing.T) {
 		}
 	}
 
-	for in, wantErr := range map[string]bool{"30m": false, "1d12h30m": false, "10": false, "2": true, "4m": true, "x": true} {
+	for in, wantErr := range map[string]bool{"30m": false, "10h": false, "10d": false, "1d12h30m": true, "10": true, "2": true, "4m": true, "x": true} {
 		resp := &validator.StringResponse{}
 		commonpamrecords.ElevationExpiryValidator().ValidateString(context.Background(),
 			validator.StringRequest{Path: path.Root("elevation_expiry"), ConfigValue: types.StringValue(in)}, resp)
@@ -74,7 +74,7 @@ func TestParseJitShowOutput_ElevationExpiry(t *testing.T) {
 		lines []string
 		want  types.String
 	}{
-		{"days hours minutes", []string{"Elevate: True", "Elevation Expiry: 1 day 12 hours 30 minutes"}, types.StringValue("1d12h30m")},
+		{"days hours minutes", []string{"Elevate: True", "Elevation Expiry: 1 day 12 hours 30 minutes"}, types.StringValue("2190m")},
 		{"plural days only", []string{"Elevate: True", "Elevation Expiry: 2 days"}, types.StringValue("2d")},
 		{"minutes only", []string{"Elevate: True", "Elevation Expiry: 30 minutes"}, types.StringValue("30m")},
 		{"hour singular", []string{"Elevate: True", "Elevation Expiry: 1 hour"}, types.StringValue("1h")},
@@ -126,12 +126,12 @@ func TestBuildPamJitCommands_ElevationExpiry(t *testing.T) {
 	am, commands, closeFn := newJitApiManager(t, func(string) interface{} { return nil })
 	defer closeFn()
 	plan := &commonpamrecords.CommonPamSettingsJitResourceModel{
-		Elevate: types.BoolValue(true), ElevationExpiry: types.StringValue("1d12h30m"),
+		Elevate: types.BoolValue(true), ElevationExpiry: types.StringValue("36h"),
 	}
 	if err := commonpamrecords.ApplyJitSettings(context.Background(), am, "rec-uid", "cfg", plan, nil); err != nil {
 		t.Fatal(err)
 	}
-	want := `pam connection jit 'rec-uid' --configuration='cfg' --elevate true --elevation-expiry='1d12h30m'`
+	want := `pam connection jit 'rec-uid' --configuration='cfg' --elevate true --elevation-expiry='36h'`
 	if len(*commands) != 1 || (*commands)[0] != want {
 		t.Errorf("got %q, want %q", *commands, want)
 	}

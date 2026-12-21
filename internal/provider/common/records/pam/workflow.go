@@ -454,7 +454,7 @@ func (v workflowApproverValidator) ValidateObject(_ context.Context, req validat
 	if !team.IsNull() && !workflowTeamUIDPattern.MatchString(team.ValueString()) {
 		resp.Diagnostics.AddAttributeError(req.Path.AtName("team"), "Invalid Workflow Approver Team",
 			fmt.Sprintf("team must be the team UID (22 characters), not the team name %q: Commander reports teams by UID. "+
-				"Find it with `enterprise-team --list` or in the Admin Console.", team.ValueString()))
+				"Find it with `enterprise-info --teams`, which lists each team UID next to its name.", team.ValueString()))
 	}
 	escalation, _ := attrs["escalation"].(types.Bool)
 	after, _ := attrs["escalation_after"].(types.String)

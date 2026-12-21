@@ -44,7 +44,7 @@ resource "commander_new_pam_cloud" "full_fields" {
       elevate          = true
       elevation_method = "group" # group | role
       elevation_string = "_REPLACE_WITH_GROUP_OR_ROLE_"
-      elevation_expiry = "1h" # 5m to 365d, e.g. 30m, 2h, 1d12h30m; needs elevate = true
+      elevation_expiry = "1h" # 5m to 365d, one unit only (30m, 2h, 1d); needs elevate = true
     }
 
     # KeeperAI threat detection. Applied with `pam connection ai`. enabled = true
@@ -83,7 +83,7 @@ resource "commander_new_pam_cloud" "full_fields" {
 
           # A team approver takes the team UID (22 characters), not the team name: a name
           # is rejected at plan time because Commander reports teams by UID. Find the UID
-          # with `enterprise-team --list` or in the Admin Console.
+          # with `enterprise-info --teams`.
           # Escalation approvers get requests after escalation_after.
           # { team = "_REPLACE_WITH_TEAM_UID_", escalation = true, escalation_after = "30m" },
         ]

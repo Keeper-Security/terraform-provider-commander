@@ -131,5 +131,5 @@ Read-Only:
 
 - `escalation` (Boolean) Whether this approver is an **escalation** approver.
 - `escalation_after` (String) Time before a request escalates to this approver, as a positive number followed by `m`, `h` or `d`. Requires `escalation = true`.
-- `team` (String) **UID** of a team approver (22 characters). Use the UID, not the team name: Commander reports teams by UID, so a name is rejected at plan time. Find it with `enterprise-team --list` or in the Admin Console.
+- `team` (String) **UID** of a team approver (22 characters). Use the UID, not the team name: Commander reports teams by UID, so a name is rejected at plan time. Find it with `enterprise-info --teams`, which lists each team UID next to its name.
 - `user` (String) **Email** of a user approver.

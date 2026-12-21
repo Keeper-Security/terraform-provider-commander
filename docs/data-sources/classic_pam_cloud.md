@@ -119,7 +119,7 @@ Read-Only:
 - `base_distinguished_name` (String) **Base distinguished name** (DN) used for directory accounts. Only allowed when `ephemeral_account_type` is `domain`.
 - `create_ephemeral` (Boolean) Whether an **ephemeral account** is created for each session.
 - `elevate` (Boolean) Whether the account is **elevated** for the session.
-- `elevation_expiry` (String) How long the **elevated privilege** lasts, for example `30m`, `2h`, `1d` or `1d12h30m` (`<n>d<n>h<n>m`, or a whole number of minutes), from `5m` to `365d`. Requires `elevate` to be `true`. When a workflow is configured, the workflow access time takes precedence.
+- `elevation_expiry` (String) How long the **elevated privilege** lasts, as a single value in minutes, hours or days, for example `30m`, `2h` or `1d` (not a combination such as `1d12h`), from `5m` to `365d`. Requires `elevate` to be `true`. When a workflow is configured, the workflow access time takes precedence.
 - `elevation_method` (String) How the account is **elevated**. Valid values are: `group`, `role`.
 - `elevation_string` (String) **Group or role** the account is elevated to, matching `elevation_method`.
 - `ephemeral_account_type` (String) Type of **ephemeral account**. Valid values are: `linux`, `mac`, `windows`, `domain`.
@@ -238,7 +238,7 @@ Read-Only:
 
 - `escalation` (Boolean) Whether this approver is an **escalation** approver.
 - `escalation_after` (String) Time before a request escalates to this approver, as a positive number followed by `m`, `h` or `d`. Requires `escalation = true`.
-- `team` (String) **UID** of a team approver (22 characters). Use the UID, not the team name: Commander reports teams by UID, so a name is rejected at plan time. Find it with `enterprise-team --list` or in the Admin Console.
+- `team` (String) **UID** of a team approver (22 characters). Use the UID, not the team name: Commander reports teams by UID, so a name is rejected at plan time. Find it with `enterprise-info --teams`, which lists each team UID next to its name.
 - `user` (String) **Email** of a user approver.
 
 

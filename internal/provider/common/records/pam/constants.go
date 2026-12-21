@@ -382,8 +382,8 @@ const (
 	PamSettingsJitElevationStringDescription         = "Group or role the account is elevated to, matching elevation_method."
 	PamSettingsJitElevationStringMarkdownDescription = "**Group or role** the account is elevated to, matching `elevation_method`."
 
-	PamSettingsJitElevationExpiryDescription         = "How long the elevated privilege lasts, for example 30m, 2h, 1d or 1d12h30m (<n>d<n>h<n>m, or a whole number of minutes), from 5m to 365d. Requires elevate to be true. When a workflow is configured, the workflow access time takes precedence."
-	PamSettingsJitElevationExpiryMarkdownDescription = "How long the **elevated privilege** lasts, for example `30m`, `2h`, `1d` or `1d12h30m` (`<n>d<n>h<n>m`, or a whole number of minutes), from `5m` to `365d`. Requires `elevate` to be `true`. When a workflow is configured, the workflow access time takes precedence."
+	PamSettingsJitElevationExpiryDescription         = "How long the elevated privilege lasts, as a single value in minutes, hours or days, for example 30m, 2h or 1d (not a combination such as 1d12h), from 5m to 365d. Requires elevate to be true. When a workflow is configured, the workflow access time takes precedence."
+	PamSettingsJitElevationExpiryMarkdownDescription = "How long the **elevated privilege** lasts, as a single value in minutes, hours or days, for example `30m`, `2h` or `1d` (not a combination such as `1d12h`), from `5m` to `365d`. Requires `elevate` to be `true`. When a workflow is configured, the workflow access time takes precedence."
 
 	PamSettingsJitBaseDistinguishedNameDescription         = "Base distinguished name (DN) used for directory accounts. Only allowed when ephemeral_account_type is domain."
 	PamSettingsJitBaseDistinguishedNameMarkdownDescription = "**Base distinguished name** (DN) used for directory accounts. Only allowed when `ephemeral_account_type` is `domain`."
@@ -457,8 +457,8 @@ const (
 	PamWorkflowApproverUserDescription         = "Email of a user approver."
 	PamWorkflowApproverUserMarkdownDescription = "**Email** of a user approver."
 
-	PamWorkflowApproverTeamDescription         = "UID of a team approver (22 characters). Use the UID, not the team name: Commander reports teams by UID, so a name is rejected at plan time. Find it with `enterprise-team --list` or in the Admin Console."
-	PamWorkflowApproverTeamMarkdownDescription = "**UID** of a team approver (22 characters). Use the UID, not the team name: Commander reports teams by UID, so a name is rejected at plan time. Find it with `enterprise-team --list` or in the Admin Console."
+	PamWorkflowApproverTeamDescription         = "UID of a team approver (22 characters). Use the UID, not the team name: Commander reports teams by UID, so a name is rejected at plan time. Find it with `enterprise-info --teams`, which lists each team UID next to its name."
+	PamWorkflowApproverTeamMarkdownDescription = "**UID** of a team approver (22 characters). Use the UID, not the team name: Commander reports teams by UID, so a name is rejected at plan time. Find it with `enterprise-info --teams`, which lists each team UID next to its name."
 
 	PamWorkflowApproverEscalationDescription         = "Whether this approver is an escalation approver."
 	PamWorkflowApproverEscalationMarkdownDescription = "Whether this approver is an **escalation** approver."
