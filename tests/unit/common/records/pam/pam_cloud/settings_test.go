@@ -711,9 +711,9 @@ func workflowRead() map[string]interface{} {
 	}
 }
 
-func cloudWorkflow() *pamrecords.PamWorkflowModel {
-	return &pamrecords.PamWorkflowModel{
-		CheckoutNeeded: yes, StartAccessOnApproval: no, RequireMfa: no,
+func cloudWorkflow() *pamrecords.PamCloudWorkflowModel {
+	return &pamrecords.PamCloudWorkflowModel{
+		CheckoutNeeded: yes, RequireMfa: no,
 		AccessDuration: types.StringValue("2h"), AllowedDays: set("mon"),
 		TimeRange: types.StringValue("09:00-17:00"), Timezone: types.StringUnknown(),
 		RequestApproval: &pamrecords.PamWorkflowRequestApprovalModel{
@@ -725,7 +725,7 @@ func cloudWorkflow() *pamrecords.PamWorkflowModel {
 	}
 }
 
-func withWorkflow(w *pamrecords.PamWorkflowModel) *settings {
+func withWorkflow(w *pamrecords.PamCloudWorkflowModel) *settings {
 	s := with(nil) // configuration cfg-uid
 	s.Workflow = w
 	return s
@@ -808,7 +808,7 @@ func TestSchema_Workflow(t *testing.T) {
 	if !ok {
 		t.Fatal("expected a workflow block")
 	}
-	for _, name := range []string{"checkout_needed", "start_access_on_approval", "require_mfa", "access_duration", "allowed_days", "time_range", "timezone"} {
+	for _, name := range []string{"checkout_needed", "require_mfa", "access_duration", "allowed_days", "time_range", "timezone"} {
 		if _, ok := wfBlock.Attributes[name]; !ok {
 			t.Errorf("workflow.%s missing", name)
 		}

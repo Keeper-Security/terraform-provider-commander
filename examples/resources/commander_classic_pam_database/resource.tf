@@ -84,17 +84,12 @@ resource "commander_classic_pam_database" "with_pam_settings" {
 
     # Just-In-Time (JIT) access (optional). Applied with `pam connection jit`.
     jit {
-      create_ephemeral        = true    # create an ephemeral account for each session
-      ephemeral_account_type  = "linux" # linux | mac | windows | domain
+      create_ephemeral        = true # create an ephemeral account for each session
       elevate                 = true
       elevation_method        = "group" # group | role
       elevation_string        = "sudo"  # group or role to elevate to
       elevation_expiry        = "1h"    # 5m to 365d, e.g. 30m, 2h, 1d12h30m; needs elevate = true
       base_distinguished_name = "OU=Users,DC=corp,DC=example"
-
-      # For domain accounts, set ephemeral_account_type = "domain" and the
-      # pamDirectory (Active Directory or OpenLDAP) record UID:
-      # pam_directory_record = "_REPLACE_WITH_PAM_DIRECTORY_UID_"
     }
 
     # Access request workflow (optional). Applied with `pam workflow`; needs the

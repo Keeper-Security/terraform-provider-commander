@@ -80,7 +80,7 @@ func databasePamSettingsToCommon(m *DatabasePamSettingsFieldResourceModel) *Comm
 		return nil
 	}
 	return &CommonPamSettingsFieldResourceModel{
-		pamSettingsCommonModel: m.pamSettingsCommonModel,
+		pamSettingsCommonModel: databaseSettingsCommonToCommon(m.databasePamSettingsCommonModel),
 		Connection:             databaseConnectionToCommon(m.Connection),
 		KeeperDB:               m.KeeperDB,
 	}
@@ -91,9 +91,9 @@ func commonPamSettingsToDatabase(m *CommonPamSettingsFieldResourceModel) *Databa
 		return nil
 	}
 	return &DatabasePamSettingsFieldResourceModel{
-		pamSettingsCommonModel: m.pamSettingsCommonModel,
-		Connection:             commonConnectionToDatabase(m.Connection),
-		KeeperDB:               m.KeeperDB,
+		databasePamSettingsCommonModel: commonSettingsCommonToDatabase(m.pamSettingsCommonModel),
+		Connection:                     commonConnectionToDatabase(m.Connection),
+		KeeperDB:                       m.KeeperDB,
 	}
 }
 

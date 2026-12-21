@@ -1180,6 +1180,7 @@ func CommonPamSettingsBlock(allowedProtocols []string) schema.SingleNestedBlock 
 // only exists on the PAM Database schema.
 func CommonPamDatabaseSettingsBlock(allowedProtocols []string) schema.SingleNestedBlock {
 	block := CommonPamSettingsBlock(allowedProtocols)
+	block.Blocks["jit"] = databaseJitBlock()
 	block.Blocks["keeper_db"] = schema.SingleNestedBlock{
 		Description:         PamSettingsKeeperDbDescription,
 		MarkdownDescription: PamSettingsKeeperDbMarkdownDescription,

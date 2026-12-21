@@ -43,6 +43,11 @@ output "pam_cloud_folder" {
   value = data.commander_classic_pam_cloud.existing.folder_location
 }
 
+output "pam_cloud_settings" {
+  description = "PAM settings object (connection, jit, keeper_ai, workflow). configuration, connection.remote_browser_isolation and connection.connections_recording cannot be read for cloud records and are null."
+  value       = data.commander_classic_pam_cloud.existing.pam_settings
+}
+
 # Per-user share permissions. Map key = user email; value = { can_share, can_edit }.
 output "pam_cloud_share" {
   description = "Per-user share permissions for this record."
@@ -213,7 +218,6 @@ Read-Only:
 - `checkout_needed` (Boolean) Single-user **check-in/check-out** mode. Defaults to `false`.
 - `request_approval` (Attributes) What a user must provide, and **who must approve**, before access is granted. Leave it out for a workflow without approval, reason or ticket. (see [below for nested schema](#nestedatt--pam_settings--workflow--request_approval))
 - `require_mfa` (Boolean) Require **MFA** verification for access. Defaults to `false`.
-- `start_access_on_approval` (Boolean) Start the access timer **when approved**, instead of when checked out. Defaults to `false`.
 - `time_range` (String) Time of day access is allowed, as `HH:MM-HH:MM` (24-hour), in the time zone reported by `timezone`. Removing it recreates the workflow, because Commander cannot clear it.
 - `timezone` (String) Time zone of `allowed_days` and `time_range`, as stored by Commander. Commander uses the local time zone of the host running Commander or Service Mode (for example `Etc/UTC`); it cannot be set.
 

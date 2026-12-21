@@ -28,6 +28,11 @@ output "pam_cloud_folder" {
   value = data.commander_new_pam_cloud.existing.folder_location
 }
 
+output "pam_cloud_settings" {
+  description = "PAM settings object (connection, jit, keeper_ai, workflow). configuration, connection.remote_browser_isolation and connection.connections_recording cannot be read for cloud records and are null."
+  value       = data.commander_new_pam_cloud.existing.pam_settings
+}
+
 # Per-user share permissions. Map key = user email; value = role (viewer, share-manager, content-manager, content-share-manager, full-manager).
 output "pam_cloud_share" {
   description = "Per-user share permissions for this record."

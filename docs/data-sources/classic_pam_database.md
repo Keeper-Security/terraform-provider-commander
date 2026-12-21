@@ -247,8 +247,6 @@ Read-Only:
 - `elevation_expiry` (String) How long the **elevated privilege** lasts, for example `30m`, `2h`, `1d` or `1d12h30m` (`<n>d<n>h<n>m`, or a whole number of minutes), from `5m` to `365d`. Requires `elevate` to be `true`. When a workflow is configured, the workflow access time takes precedence.
 - `elevation_method` (String) How the account is **elevated**. Valid values are: `group`, `role`.
 - `elevation_string` (String) **Group or role** the account is elevated to, matching `elevation_method`.
-- `ephemeral_account_type` (String) Type of **ephemeral account**. Valid values are: `linux`, `mac`, `windows`, `domain`.
-- `pam_directory_record` (String) **UID** of the `pamDirectory` record (Active Directory or OpenLDAP) used for domain ephemeral accounts. Required when `ephemeral_account_type` is `domain`, and only allowed then.
 
 
 <a id="nestedatt--pam_settings--keeper_ai"></a>

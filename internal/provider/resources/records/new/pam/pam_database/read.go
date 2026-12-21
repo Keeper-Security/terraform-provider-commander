@@ -78,7 +78,7 @@ func (r *PamDatabaseResource) Read(ctx context.Context, req resource.ReadRequest
 
 	// JIT and KeeperAI settings are not part of `get --include-dag`; read them separately.
 	if state.PamSettings != nil {
-		jit, err := commonpamrecords.RefreshJitSettings(ctx, r.ApiManager, id, state.PamSettings.Configuration, state.PamSettings.Jit)
+		jit, err := commonpamrecords.RefreshDatabaseJitSettings(ctx, r.ApiManager, id, state.PamSettings.Configuration, state.PamSettings.Jit)
 		if err != nil {
 			resp.Diagnostics.AddWarning(utils.ErrSummaryReadPamJitSettingsFailed, err.Error())
 		}

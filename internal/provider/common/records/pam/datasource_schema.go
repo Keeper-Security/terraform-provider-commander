@@ -27,6 +27,7 @@ func CommonPamSettingsDataSourceAttribute(allowedProtocols []string) dschema.Sin
 // records, mirroring CommonPamDatabaseSettingsBlock on the resource side.
 func CommonPamDatabaseSettingsDataSourceAttribute(allowedProtocols []string) dschema.SingleNestedAttribute {
 	attr := CommonPamSettingsDataSourceAttribute(allowedProtocols)
+	attr.Attributes["jit"] = databaseJitDataSourceAttribute()
 	attr.Attributes["keeper_db"] = dschema.SingleNestedAttribute{
 		Computed:   true,
 		Attributes: CommonPamSettingsKeeperDbDataSourceAttributes(),

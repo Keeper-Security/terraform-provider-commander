@@ -344,10 +344,35 @@ type CommonPamSettingsFieldResourceModel struct {
 	KeeperDB   *DatabaseKeeperDbResourceModel            `tfsdk:"keeper_db"`
 }
 
+// DatabaseJitResourceModel maps the pam_settings.jit block of PAM Database
+// records. It is CommonPamSettingsJitResourceModel without
+// ephemeral_account_type and pam_directory_record, which Keeper Vault does not
+// offer for PAM Database records.
+type DatabaseJitResourceModel struct {
+	CreateEphemeral       types.Bool   `tfsdk:"create_ephemeral"`
+	Elevate               types.Bool   `tfsdk:"elevate"`
+	ElevationMethod       types.String `tfsdk:"elevation_method"`
+	ElevationString       types.String `tfsdk:"elevation_string"`
+	ElevationExpiry       types.String `tfsdk:"elevation_expiry"`
+	BaseDistinguishedName types.String `tfsdk:"base_distinguished_name"`
+}
+
+// databasePamSettingsCommonModel is pamSettingsCommonModel for PAM Database
+// records, with the database form of the jit block.
+type databasePamSettingsCommonModel struct {
+	AllowSupplyHost           types.Bool                            `tfsdk:"allow_supply_host"`
+	Tunnel                    *CommonPamSettingsTunnelResourceModel `tfsdk:"tunnel"`
+	Configuration             types.String                          `tfsdk:"configuration"`
+	AdministrativeCredentials types.String                          `tfsdk:"administrative_credentials"`
+	Jit                       *DatabaseJitResourceModel             `tfsdk:"jit"`
+	Ai                        *CommonPamSettingsAiResourceModel     `tfsdk:"keeper_ai"`
+	Workflow                  *PamWorkflowModel                     `tfsdk:"workflow"`
+}
+
 // DatabasePamSettingsFieldResourceModel is the pam_settings block model used
 // by PAM Database resources and data sources.
 type DatabasePamSettingsFieldResourceModel struct {
-	pamSettingsCommonModel
+	databasePamSettingsCommonModel
 	Connection *DatabaseConnectionResourceModel `tfsdk:"connection"`
 	KeeperDB   *DatabaseKeeperDbResourceModel   `tfsdk:"keeper_db"`
 }

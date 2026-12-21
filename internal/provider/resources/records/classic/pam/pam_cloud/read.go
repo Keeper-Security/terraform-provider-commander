@@ -90,7 +90,7 @@ func (r *PamCloudResource) Read(ctx context.Context, req resource.ReadRequest, r
 		}
 		state.PamSettings.Ai = ai
 
-		workflow, err := commonpamrecords.RefreshWorkflow(ctx, r.ApiManager, id, state.PamSettings.Workflow)
+		workflow, err := commonpamrecords.RefreshCloudWorkflow(ctx, r.ApiManager, id, state.PamSettings.Workflow)
 		if err != nil {
 			resp.Diagnostics.AddWarning(utils.ErrSummaryReadPamWorkflowFailed, err.Error())
 		}

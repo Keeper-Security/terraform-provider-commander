@@ -109,7 +109,7 @@ func (d *PamCloudDataSource) Read(ctx context.Context, req datasource.ReadReques
 	}
 
 	// The workflow is stored by the Keeper router and needs no PAM configuration.
-	workflow, err := commonpamrecords.ReadWorkflow(ctx, d.ApiManager, recordUID)
+	workflow, err := commonpamrecords.ReadCloudWorkflow(ctx, d.ApiManager, recordUID)
 	if err != nil {
 		resp.Diagnostics.AddWarning(utils.ErrSummaryReadPamWorkflowFailed, err.Error())
 	} else if workflow != nil {

@@ -40,8 +40,8 @@ var (
 // "1d12h30m" or "90" (minutes) to minutes, with the rules of Commander.
 func ParseElevationExpiry(value string) (int, error) {
 	text := strings.ToLower(strings.TrimSpace(value))
-	invalid := fmt.Errorf("invalid elevation expiry %q: use <n>d<n>h<n>m (units in that order, no spaces, no seconds) "+
-		"or a whole number of minutes, from 5m to 365d, for example 30m, 2h, 1d or 1d12h30m", value)
+	invalid := fmt.Errorf("invalid elevation expiry %q: invalid format, only a single value such as 10d, 10h or 10m can be used, "+
+		"not a combination of days, hours and minutes", value)
 
 	total := 0
 	if expiryWholeNumber.MatchString(text) {

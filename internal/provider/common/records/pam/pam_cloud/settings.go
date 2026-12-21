@@ -47,7 +47,7 @@ type PamSettingsModel struct {
 	Connection    *PamConnectionModel                           `tfsdk:"connection"`
 	Jit           *pamrecords.CommonPamSettingsJitResourceModel `tfsdk:"jit"`
 	Ai            *pamrecords.CommonPamSettingsAiResourceModel  `tfsdk:"keeper_ai"`
-	Workflow      *pamrecords.PamWorkflowModel                  `tfsdk:"workflow"`
+	Workflow      *pamrecords.PamCloudWorkflowModel             `tfsdk:"workflow"`
 }
 
 // PamConnectionModel maps pam_settings.connection: the remote browser
@@ -122,7 +122,7 @@ func PamSettingsBlock() schema.SingleNestedBlock {
 				Attributes:          connectionAttributes(),
 			},
 			"keeper_ai": pamrecords.CommonPamSettingsAiBlock(),
-			"workflow":  pamrecords.CommonPamSettingsWorkflowBlock(),
+			"workflow":  pamrecords.PamCloudSettingsWorkflowBlock(),
 			"jit": schema.SingleNestedBlock{
 				Description:         pamrecords.PamSettingsJitDescription,
 				MarkdownDescription: pamrecords.PamSettingsJitMarkdownDescription,
@@ -151,7 +151,7 @@ func PamSettingsDataSourceAttribute() dschema.SingleNestedAttribute {
 			},
 			"jit":       pamrecords.PamSettingsJitDataSourceAttribute(),
 			"keeper_ai": pamrecords.PamSettingsAiDataSourceAttribute(),
-			"workflow":  pamrecords.PamWorkflowDataSourceAttribute(),
+			"workflow":  pamrecords.PamCloudWorkflowDataSourceAttribute(),
 		},
 	}
 }
@@ -350,7 +350,7 @@ func ApplyPamSettings(ctx context.Context, apiManager *api.ApiManager, recordUID
 }
 
 // workflowOf returns the workflow block of m, or nil.
-func workflowOf(m *PamSettingsModel) *pamrecords.PamWorkflowModel {
+func workflowOf(m *PamSettingsModel) *pamrecords.PamCloudWorkflowModel {
 	if m == nil {
 		return nil
 	}
@@ -363,7 +363,7 @@ func workflowOf(m *PamSettingsModel) *pamrecords.PamWorkflowModel {
 // stored (the time zone) in plan.Workflow; when pam_settings is removed the
 // workflow is deleted.
 func applyWorkflow(ctx context.Context, apiManager *api.ApiManager, recordUID string, plan, state *PamSettingsModel) error {
-	return pamrecords.ApplyWorkflow(ctx, apiManager, recordUID, workflowOf(plan), workflowOf(state))
+	return pamrecords.ApplyCloudWorkflow(ctx, apiManager, recordUID, workflowOf(plan), workflowOf(state))
 }
 
 // jitOf returns the jit block of m, or nil.

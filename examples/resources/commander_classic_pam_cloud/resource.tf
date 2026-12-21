@@ -67,12 +67,11 @@ resource "commander_classic_pam_cloud" "full_fields" {
     # "Can manage workflow settings" enforcement. Times use the time zone of the
     # host running Commander / Service Mode, reported in the read-only `timezone`.
     workflow {
-      checkout_needed          = true
-      start_access_on_approval = false
-      require_mfa              = false
-      access_duration          = "2h" # 1-99 followed by m | h | d (at most two digits)
-      allowed_days             = ["mon", "tue", "wed", "thu", "fri"]
-      time_range               = "09:00-17:00"
+      checkout_needed = true
+      require_mfa     = false
+      access_duration = "2h" # 1-99 followed by m | h | d (at most two digits)
+      allowed_days    = ["mon", "tue", "wed", "thu", "fri"]
+      time_range      = "09:00-17:00"
 
       request_approval {
         approvals_needed = 1 # 0 needs no approval; more than 0 needs at least one approver
