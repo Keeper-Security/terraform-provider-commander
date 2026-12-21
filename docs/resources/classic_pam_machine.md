@@ -65,17 +65,17 @@ resource "commander_classic_pam_machine" "example" {
 
     # Just-In-Time (JIT) access (optional). Applied with `pam connection jit`.
     jit {
-      create_ephemeral        = true    # create an ephemeral account for each session
-      ephemeral_account_type  = "linux" # linux | mac | windows | domain
-      elevate                 = true
-      elevation_method        = "group" # group | role
-      elevation_string        = "sudo"  # group or role to elevate to
-      elevation_expiry        = "1h"    # 5m to 365d, e.g. 30m, 2h, 1d12h30m; needs elevate = true
-      base_distinguished_name = "OU=Users,DC=corp,DC=example"
+      create_ephemeral       = true    # create an ephemeral account for each session
+      ephemeral_account_type = "linux" # linux | mac | windows | domain
+      elevate                = true
+      elevation_method       = "group" # group | role
+      elevation_string       = "sudo"  # group or role to elevate to
+      elevation_expiry       = "1h"    # 5m to 365d, e.g. 30m, 2h, 1d12h30m; needs elevate = true
 
       # For domain accounts, set ephemeral_account_type = "domain" and the
       # pamDirectory (Active Directory or OpenLDAP) record UID:
-      # pam_directory_record = "_REPLACE_WITH_PAM_DIRECTORY_UID_"
+      # pam_directory_record    = "_REPLACE_WITH_PAM_DIRECTORY_UID_"
+      # base_distinguished_name = "OU=Users,DC=corp,DC=example" # only with domain
     }
 
     # Access request workflow (optional). Applied with `pam workflow`; needs the
@@ -608,7 +608,7 @@ Optional:
 
 Optional:
 
-- `base_distinguished_name` (String) **Base distinguished name** (DN) used for directory accounts.
+- `base_distinguished_name` (String) **Base distinguished name** (DN) used for directory accounts. Only allowed when `ephemeral_account_type` is `domain`.
 - `create_ephemeral` (Boolean) Whether an **ephemeral account** is created for each session.
 - `elevate` (Boolean) Whether the account is **elevated** for the session.
 - `elevation_expiry` (String) How long the **elevated privilege** lasts, for example `30m`, `2h`, `1d` or `1d12h30m` (`<n>d<n>h<n>m`, or a whole number of minutes), from `5m` to `365d`. Requires `elevate` to be `true`. When a workflow is configured, the workflow access time takes precedence.

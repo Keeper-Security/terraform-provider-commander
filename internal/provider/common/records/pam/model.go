@@ -349,12 +349,11 @@ type CommonPamSettingsFieldResourceModel struct {
 // ephemeral_account_type and pam_directory_record, which Keeper Vault does not
 // offer for PAM Database records.
 type DatabaseJitResourceModel struct {
-	CreateEphemeral       types.Bool   `tfsdk:"create_ephemeral"`
-	Elevate               types.Bool   `tfsdk:"elevate"`
-	ElevationMethod       types.String `tfsdk:"elevation_method"`
-	ElevationString       types.String `tfsdk:"elevation_string"`
-	ElevationExpiry       types.String `tfsdk:"elevation_expiry"`
-	BaseDistinguishedName types.String `tfsdk:"base_distinguished_name"`
+	CreateEphemeral types.Bool   `tfsdk:"create_ephemeral"`
+	Elevate         types.Bool   `tfsdk:"elevate"`
+	ElevationMethod types.String `tfsdk:"elevation_method"`
+	ElevationString types.String `tfsdk:"elevation_string"`
+	ElevationExpiry types.String `tfsdk:"elevation_expiry"`
 }
 
 // databasePamSettingsCommonModel is pamSettingsCommonModel for PAM Database

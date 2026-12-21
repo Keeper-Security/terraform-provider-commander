@@ -826,6 +826,45 @@ func (v jitDomainDirectoryValidator) ValidateObject(_ context.Context, req valid
 	}
 }
 
+// jitBaseDistinguishedNameValidator requires ephemeral_account_type = "domain"
+// whenever base_distinguished_name is set: a base DN only applies to domain
+// accounts.
+type jitBaseDistinguishedNameValidator struct{}
+
+// JitBaseDistinguishedNameValidator validates base_distinguished_name against ephemeral_account_type.
+func JitBaseDistinguishedNameValidator() validator.Object { return jitBaseDistinguishedNameValidator{} }
+
+func (jitBaseDistinguishedNameValidator) Description(_ context.Context) string {
+	return "base_distinguished_name is only allowed when ephemeral_account_type is domain."
+}
+
+func (v jitBaseDistinguishedNameValidator) MarkdownDescription(ctx context.Context) string {
+	return v.Description(ctx)
+}
+
+func (jitBaseDistinguishedNameValidator) ValidateObject(_ context.Context, req validator.ObjectRequest, resp *validator.ObjectResponse) {
+	if req.ConfigValue.IsNull() || req.ConfigValue.IsUnknown() {
+		return
+	}
+	attrs := req.ConfigValue.Attributes()
+
+	baseDN, ok := attrs["base_distinguished_name"].(types.String)
+	if !ok || baseDN.IsNull() || baseDN.IsUnknown() {
+		return
+	}
+	accountType, ok := attrs["ephemeral_account_type"].(types.String)
+	if !ok || accountType.IsUnknown() {
+		return
+	}
+	if accountType.IsNull() || accountType.ValueString() != "domain" {
+		resp.Diagnostics.AddAttributeError(
+			req.Path.AtName("base_distinguished_name"),
+			"Invalid JIT Attribute",
+			"base_distinguished_name is only allowed when ephemeral_account_type is \"domain\".",
+		)
+	}
+}
+
 // keeperAiRecordingFields are the recording settings KeeperAI depends on, in
 // the order they are reported. A protocol block is checked only for the ones
 // it has: rdp, vnc, mariadb and oracle have no typescript_recording.

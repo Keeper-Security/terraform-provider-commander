@@ -385,8 +385,8 @@ const (
 	PamSettingsJitElevationExpiryDescription         = "How long the elevated privilege lasts, for example 30m, 2h, 1d or 1d12h30m (<n>d<n>h<n>m, or a whole number of minutes), from 5m to 365d. Requires elevate to be true. When a workflow is configured, the workflow access time takes precedence."
 	PamSettingsJitElevationExpiryMarkdownDescription = "How long the **elevated privilege** lasts, for example `30m`, `2h`, `1d` or `1d12h30m` (`<n>d<n>h<n>m`, or a whole number of minutes), from `5m` to `365d`. Requires `elevate` to be `true`. When a workflow is configured, the workflow access time takes precedence."
 
-	PamSettingsJitBaseDistinguishedNameDescription         = "Base distinguished name (DN) used for directory accounts."
-	PamSettingsJitBaseDistinguishedNameMarkdownDescription = "**Base distinguished name** (DN) used for directory accounts."
+	PamSettingsJitBaseDistinguishedNameDescription         = "Base distinguished name (DN) used for directory accounts. Only allowed when ephemeral_account_type is domain."
+	PamSettingsJitBaseDistinguishedNameMarkdownDescription = "**Base distinguished name** (DN) used for directory accounts. Only allowed when `ephemeral_account_type` is `domain`."
 
 	PamSettingsJitEphemeralAccountTypeDescription         = "Type of ephemeral account. Valid values are: linux, mac, windows, domain."
 	PamSettingsJitEphemeralAccountTypeMarkdownDescription = "Type of **ephemeral account**. Valid values are: `linux`, `mac`, `windows`, `domain`."

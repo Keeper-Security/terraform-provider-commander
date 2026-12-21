@@ -469,3 +469,36 @@ func TestRefreshJitSettings(t *testing.T) {
 		}
 	}
 }
+
+func TestJitBaseDistinguishedNameValidator(t *testing.T) {
+	cases := []struct {
+		name        string
+		accountType attr.Value
+		baseDN      attr.Value
+		wantErr     bool
+	}{
+		{"domain with base DN", types.StringValue("domain"), types.StringValue("OU=Users,DC=corp"), false},
+		{"linux with base DN", types.StringValue("linux"), types.StringValue("OU=Users,DC=corp"), true},
+		{"windows with base DN", types.StringValue("windows"), types.StringValue("OU=Users,DC=corp"), true},
+		{"no account type with base DN", types.StringNull(), types.StringValue("OU=Users,DC=corp"), true},
+		{"linux without base DN", types.StringValue("linux"), types.StringNull(), false},
+		{"domain without base DN", types.StringValue("domain"), types.StringNull(), false},
+		{"unknown account type", types.StringUnknown(), types.StringValue("OU=Users,DC=corp"), false},
+		{"unknown base DN", types.StringValue("linux"), types.StringUnknown(), false},
+	}
+	attrTypes := map[string]attr.Type{"ephemeral_account_type": types.StringType, "base_distinguished_name": types.StringType}
+	for _, c := range cases {
+		obj, diags := types.ObjectValue(attrTypes, map[string]attr.Value{"ephemeral_account_type": c.accountType, "base_distinguished_name": c.baseDN})
+		if diags.HasError() {
+			t.Fatalf("%s: building object: %v", c.name, diags)
+		}
+		var resp validator.ObjectResponse
+		commonpamrecords.JitBaseDistinguishedNameValidator().ValidateObject(context.Background(), validator.ObjectRequest{
+			Path:        path.Root("pam_settings").AtName("jit"),
+			ConfigValue: obj,
+		}, &resp)
+		if resp.Diagnostics.HasError() != c.wantErr {
+			t.Errorf("%s: error = %v, want %v (%v)", c.name, resp.Diagnostics.HasError(), c.wantErr, resp.Diagnostics)
+		}
+	}
+}

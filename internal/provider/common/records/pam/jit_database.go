@@ -13,10 +13,10 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-// Keeper Vault does not offer ephemeral_account_type, and so not
-// pam_directory_record (which only applies to domain accounts), for PAM
-// Database records. The database jit block is the common jit block without
-// them; the shared JIT logic runs on the common model through the converters
+// Keeper Vault does not offer ephemeral_account_type for PAM Database records,
+// so neither pam_directory_record nor base_distinguished_name (both only apply
+// to domain accounts) can be used there. The database jit block is the common
+// jit block without them; the shared JIT logic runs on the common model through the converters
 // below, with both left null.
 
 // databaseJitBlock returns the pam_settings.jit block of PAM Database records.
@@ -24,6 +24,7 @@ func databaseJitBlock() schema.SingleNestedBlock {
 	attrs := CommonPamSettingsJitSchema()
 	delete(attrs, "ephemeral_account_type")
 	delete(attrs, "pam_directory_record")
+	delete(attrs, "base_distinguished_name")
 	return schema.SingleNestedBlock{
 		Description:         PamSettingsJitDescription,
 		MarkdownDescription: PamSettingsJitMarkdownDescription,
@@ -38,7 +39,7 @@ func databaseJitDataSourceAttribute() dschema.SingleNestedAttribute {
 	attribute := PamSettingsJitDataSourceAttribute()
 	attrs := make(map[string]dschema.Attribute, len(attribute.Attributes))
 	for name, a := range attribute.Attributes {
-		if name != "ephemeral_account_type" && name != "pam_directory_record" {
+		if name != "ephemeral_account_type" && name != "pam_directory_record" && name != "base_distinguished_name" {
 			attrs[name] = a
 		}
 	}
@@ -51,14 +52,13 @@ func databaseJitToCommon(j *DatabaseJitResourceModel) *CommonPamSettingsJitResou
 		return nil
 	}
 	return &CommonPamSettingsJitResourceModel{
-		CreateEphemeral:       j.CreateEphemeral,
-		Elevate:               j.Elevate,
-		ElevationMethod:       j.ElevationMethod,
-		ElevationString:       j.ElevationString,
-		ElevationExpiry:       j.ElevationExpiry,
-		BaseDistinguishedName: j.BaseDistinguishedName,
-		EphemeralAccountType:  types.StringNull(),
-		PamDirectoryRecord:    types.StringNull(),
+		CreateEphemeral:      j.CreateEphemeral,
+		Elevate:              j.Elevate,
+		ElevationMethod:      j.ElevationMethod,
+		ElevationString:      j.ElevationString,
+		ElevationExpiry:      j.ElevationExpiry,
+		EphemeralAccountType: types.StringNull(),
+		PamDirectoryRecord:   types.StringNull(),
 	}
 }
 
@@ -67,12 +67,11 @@ func commonJitToDatabase(j *CommonPamSettingsJitResourceModel) *DatabaseJitResou
 		return nil
 	}
 	return &DatabaseJitResourceModel{
-		CreateEphemeral:       j.CreateEphemeral,
-		Elevate:               j.Elevate,
-		ElevationMethod:       j.ElevationMethod,
-		ElevationString:       j.ElevationString,
-		ElevationExpiry:       j.ElevationExpiry,
-		BaseDistinguishedName: j.BaseDistinguishedName,
+		CreateEphemeral: j.CreateEphemeral,
+		Elevate:         j.Elevate,
+		ElevationMethod: j.ElevationMethod,
+		ElevationString: j.ElevationString,
+		ElevationExpiry: j.ElevationExpiry,
 	}
 }
 

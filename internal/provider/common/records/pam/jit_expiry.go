@@ -208,5 +208,5 @@ func (jitElevationExpiryValidator) ValidateObject(_ context.Context, req validat
 
 // JitValidators returns the validators of a jit block.
 func JitValidators() []validator.Object {
-	return []validator.Object{JitDomainDirectoryValidator(), JitElevationExpiryValidator()}
+	return []validator.Object{JitDomainDirectoryValidator(), JitBaseDistinguishedNameValidator(), JitElevationExpiryValidator()}
 }

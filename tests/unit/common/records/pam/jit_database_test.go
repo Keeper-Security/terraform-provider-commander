@@ -24,8 +24,8 @@ func jitBlockAttributes(t *testing.T, block schema.SingleNestedBlock) map[string
 // PAM Database records do not offer ephemeral_account_type or
 // pam_directory_record in the jit block; PAM Machine and Directory records do.
 func TestDatabaseJitSchemaOmitsEphemeralAccountType(t *testing.T) {
-	removed := []string{"ephemeral_account_type", "pam_directory_record"}
-	kept := []string{"create_ephemeral", "elevate", "elevation_method", "elevation_string", "elevation_expiry", "base_distinguished_name"}
+	removed := []string{"ephemeral_account_type", "pam_directory_record", "base_distinguished_name"}
+	kept := []string{"create_ephemeral", "elevate", "elevation_method", "elevation_string", "elevation_expiry"}
 
 	database := jitBlockAttributes(t, commonpamrecords.CommonPamDatabaseSettingsBlock(commonpamrecords.DatabaseProtocols))
 	machine := jitBlockAttributes(t, commonpamrecords.CommonPamSettingsBlock(commonpamrecords.MachineDirectoryProtocols))
