@@ -89,6 +89,7 @@ Read-Only:
 
 Read-Only:
 
+- `accepted_language_codes` (String) **Accepted language codes**, sent as the HTTP `Accept-Language` value of the remote browser, for example `en-US,en;q=0.9`. Needs a Commander build whose `pam rbi edit` supports `--accepted-language-codes`.
 - `allow_copy` (Boolean) Can **copy** to clipboard.
 - `allow_file_downloads` (Boolean) Allow **file downloads**.
 - `allow_file_uploads` (Boolean) Allow **file uploads**.
@@ -109,6 +110,7 @@ Read-Only:
 - `key_events` (Boolean) **Manage key events for session recording**.
 - `remote_browser_isolation` (Boolean) Enable **remote browser isolation**.
 - `session_persistence` (String) Session **persistence mode**. Must be one of: `none`, `user`, `resource`.
+- `suppress_js_dialogs` (Boolean) **Suppress JavaScript dialogs** (alert, confirm and prompt boxes) in remote browser sessions. Needs a Commander build whose `pam rbi edit` supports `--suppress-js-dialogs`.
 
 
 <a id="nestedatt--pam_settings--jit"></a>

@@ -683,6 +683,8 @@ type PamRemoteBrowserSettingsFieldConnectionResponse struct {
 	AllowFileDownloads         bool   `json:"allowFileDownloads"`
 	AllowSupplyUser            bool   `json:"allowSupplyUser"`
 	ClipboardBufferSize        int    `json:"clipboardBufferSize"`
+	SuppressJsDialogs          bool   `json:"suppressJsDialogs"`
+	AcceptLanguage             string `json:"acceptLanguage"`
 }
 
 // PamRemoteBrowserSettingsFieldResponse is one element of the pamRemoteBrowserSettings field value array.

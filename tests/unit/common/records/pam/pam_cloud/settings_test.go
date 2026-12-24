@@ -36,6 +36,7 @@ func nullConn() *connection {
 		AllowCopy: nb, AllowPaste: nb, ClipboardDataSizeLimit: types.StringNull(), DisableAudio: nb,
 		AudioChannels: types.Int32Null(), AudioBitDepth: types.Int64Null(), AudioSampleRate: types.Int64Null(),
 		SessionPersistence: types.StringNull(), AllowFileUploads: nb, AllowFileDownloads: nb, AllowSupplyUser: nb,
+		SuppressJsDialogs: nb, AcceptedLanguageCodes: types.StringNull(),
 	}
 }
 
@@ -117,6 +118,22 @@ func TestPamSettingsCommand(t *testing.T) {
 			base + ` --audio-channels 1 --audio-bit-depth 8 --audio-sample-rate 48000`},
 		{"audio values cannot be cleared: nothing is sent",
 			with(nil), with(func(c *connection) { c.AudioChannels = types.Int32Value(2) }), ""},
+		{"suppress js dialogs and accepted language codes are sent",
+			with(func(c *connection) {
+				c.SuppressJsDialogs, c.AcceptedLanguageCodes = yes, types.StringValue("en-US,en;q=0.9")
+			}), nil,
+			base + ` --suppress-js-dialogs on --accepted-language-codes='en-US,en;q=0.9'`},
+		{"suppress js dialogs off",
+			with(func(c *connection) { c.SuppressJsDialogs = no }), nil, base + ` --suppress-js-dialogs off`},
+		{"suppress js dialogs and accepted language codes removed: default",
+			with(nil), with(func(c *connection) {
+				c.SuppressJsDialogs, c.AcceptedLanguageCodes = yes, types.StringValue("fr-FR")
+			}),
+			base + ` --suppress-js-dialogs default --accepted-language-codes='default'`},
+		{"accepted language codes changed",
+			with(func(c *connection) { c.AcceptedLanguageCodes = types.StringValue("de-DE") }),
+			with(func(c *connection) { c.AcceptedLanguageCodes = types.StringValue("fr-FR") }),
+			base + ` --accepted-language-codes='de-DE'`},
 		{"configuration changed: relinks, sends the changes",
 			&settings{Configuration: types.StringValue("cfg-2"), Connection: with(func(c *connection) { c.KeyEvents = yes }).Connection},
 			with(func(c *connection) { c.KeyEvents = yes }),
@@ -179,7 +196,8 @@ const storedConnection = `{"allowFileDownloads": false, "allowFileUploads": true
  "allowedResourceUrlPatterns": "https://cdn.example.com/*", "allowedUrlPatterns": "https://a.example.com/*\nhttps://b.example.com/*",
  "audioBps": 16, "audioChannels": 2, "audioSampleRate": 44100, "clipboardBufferSize": 1048576, "disableAudio": false,
  "disableCopy": true, "disablePaste": false, "ignoreInitialSslCert": true, "protocol": "http", "recordingIncludeKeys": true,
- "sessionPersistence": "user", "httpCredentialsUid": "cred-uid", "autofillConfiguration": "#username\n#password"}`
+ "sessionPersistence": "user", "httpCredentialsUid": "cred-uid", "autofillConfiguration": "#username\n#password",
+ "suppressJsDialogs": true, "acceptLanguage": "en-US,en;q=0.9"}`
 
 func record(connectionJSON string) *utils.VaultRecordGetResponse {
 	value := json.RawMessage(`[]`)
@@ -219,6 +237,7 @@ func TestRead_Resource_MapsStoredSettings(t *testing.T) {
 		c.AutoFillTargets, c.AutoFillCredentials = set("#username", "#password"), types.StringValue("cred-uid")
 		c.ClipboardDataSizeLimit, c.SessionPersistence = types.StringValue("1MB"), types.StringValue("user")
 		c.AudioChannels, c.AudioBitDepth, c.AudioSampleRate = types.Int32Value(2), types.Int64Value(16), types.Int64Value(44100)
+		c.SuppressJsDialogs, c.AcceptedLanguageCodes = yes, types.StringValue("en-US,en;q=0.9")
 	})
 	got := read(record(storedConnection), existing)
 	if got == nil || got.Connection == nil {
@@ -237,6 +256,8 @@ func TestRead_Resource_MapsStoredSettings(t *testing.T) {
 	eq(t, "clipboard 1048576 bytes", c.ClipboardDataSizeLimit, types.StringValue("1MB"))
 	eq(t, "session_persistence", c.SessionPersistence, types.StringValue("user"))
 	eq(t, "audio_sample_rate", c.AudioSampleRate, types.Int64Value(44100))
+	eq(t, "suppress_js_dialogs", c.SuppressJsDialogs, yes)
+	eq(t, "accepted_language_codes", c.AcceptedLanguageCodes, types.StringValue("en-US,en;q=0.9"))
 }
 
 // Settings the configuration leaves unset must not appear as drift while
@@ -252,6 +273,7 @@ func TestRead_Resource_UnsetSettingsStayNull(t *testing.T) {
 		"allow_supply_user": c.AllowSupplyUser, "allowed_urls": c.AllowedUrls, "auto_fill_targets": c.AutoFillTargets,
 		"auto_fill_credentials": c.AutoFillCredentials, "clipboard_data_size_limit": c.ClipboardDataSizeLimit,
 		"session_persistence": c.SessionPersistence, "audio_channels": c.AudioChannels,
+		"suppress_js_dialogs": c.SuppressJsDialogs, "accepted_language_codes": c.AcceptedLanguageCodes,
 	} {
 		if !v.IsNull() {
 			t.Errorf("%s: expected null (unset, Commander default), got %v", name, v)

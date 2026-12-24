@@ -5,6 +5,7 @@ package pamcloud
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"sort"
 	"strings"
@@ -73,6 +74,8 @@ type PamConnectionModel struct {
 	AllowFileUploads       types.Bool   `tfsdk:"allow_file_uploads"`
 	AllowFileDownloads     types.Bool   `tfsdk:"allow_file_downloads"`
 	AllowSupplyUser        types.Bool   `tfsdk:"allow_supply_user"`
+	SuppressJsDialogs      types.Bool   `tfsdk:"suppress_js_dialogs"`
+	AcceptedLanguageCodes  types.String `tfsdk:"accepted_language_codes"`
 }
 
 // ---------------------------------------------------------------------------
@@ -97,6 +100,17 @@ func connectionAttributes() map[string]schema.Attribute {
 	if a, ok := attrs["session_persistence"].(schema.StringAttribute); ok {
 		a.Computed, a.Default = false, nil
 		attrs["session_persistence"] = a
+	}
+	attrs["suppress_js_dialogs"] = schema.BoolAttribute{
+		Optional:            true,
+		Description:         ConnectionSuppressJsDialogsDescription,
+		MarkdownDescription: ConnectionSuppressJsDialogsMarkdownDescription,
+	}
+	attrs["accepted_language_codes"] = schema.StringAttribute{
+		Optional:            true,
+		Description:         ConnectionAcceptedLanguageCodesDescription,
+		MarkdownDescription: ConnectionAcceptedLanguageCodesMarkdownDescription,
+		Validators:          []validator.String{utils.StringMinLengthValidator("Accepted Language Codes", 1, true)},
 	}
 	return attrs
 }
@@ -147,7 +161,7 @@ func PamSettingsDataSourceAttribute() dschema.SingleNestedAttribute {
 				Computed:            true,
 				Description:         PamSettingsConnectionDescription,
 				MarkdownDescription: PamSettingsConnectionMarkdownDescription,
-				Attributes:          pamremotebrowser.ConnectionDataSourceAttributes(),
+				Attributes:          connectionDataSourceAttributes(),
 			},
 			"jit":       pamrecords.PamSettingsJitDataSourceAttribute(),
 			"keeper_ai": pamrecords.PamSettingsAiDataSourceAttribute(),
@@ -187,6 +201,7 @@ func connectionOf(m *PamSettingsModel) *PamConnectionModel {
 			DisableAudio: types.BoolNull(), AudioChannels: types.Int32Null(), AudioBitDepth: types.Int64Null(),
 			AudioSampleRate: types.Int64Null(), SessionPersistence: types.StringNull(),
 			AllowFileUploads: types.BoolNull(), AllowFileDownloads: types.BoolNull(), AllowSupplyUser: types.BoolNull(),
+			SuppressJsDialogs: types.BoolNull(), AcceptedLanguageCodes: types.StringNull(),
 		}
 	}
 	return m.Connection
@@ -259,6 +274,7 @@ func connectionFlags(plan, state *PamConnectionModel) []string {
 		toggleFlag(pamremotebrowser.FlagAllowCopy, plan.AllowCopy, state.AllowCopy),
 		toggleFlag(pamremotebrowser.FlagAllowPaste, plan.AllowPaste, state.AllowPaste),
 		toggleFlag(pamremotebrowser.FlagDisableAudio, plan.DisableAudio, state.DisableAudio),
+		toggleFlag(FlagSuppressJsDialogs, plan.SuppressJsDialogs, state.SuppressJsDialogs),
 	)
 	add(listFlags(pamremotebrowser.FlagAllowedURLs, plan.AllowedUrls, state.AllowedUrls)...)
 	add(listFlags(pamremotebrowser.FlagAllowedResourceURLs, plan.AllowedResourceUrls, state.AllowedResourceUrls)...)
@@ -275,6 +291,14 @@ func connectionFlags(plan, state *PamConnectionModel) []string {
 			limit = strings.ToLower(plan.ClipboardDataSizeLimit.ValueString())
 		}
 		add(fmt.Sprintf("%s %s", pamremotebrowser.FlagClipboardBufferSize, limit))
+	}
+	if !plan.AcceptedLanguageCodes.Equal(state.AcceptedLanguageCodes) {
+		// A removed value is sent as `default`, which unsets it in Commander.
+		codes := utils.ValueDefault
+		if isSet(plan.AcceptedLanguageCodes) {
+			codes = plan.AcceptedLanguageCodes.ValueString()
+		}
+		add(utils.FlagArg(FlagAcceptedLanguageCodes, codes))
 	}
 	if !plan.SessionPersistence.Equal(state.SessionPersistence) {
 		value := utils.ValueDefault
@@ -444,6 +468,7 @@ func remoteConnection(ctx context.Context, rec *utils.VaultRecordGetResponse) *P
 	if r == nil {
 		return nil
 	}
+	stored := storedConnection(rec)
 	return &PamConnectionModel{
 		// Not stored on the record: Commander keeps them in the PAM graph.
 		RemoteBrowserIsolation: types.BoolNull(),
@@ -466,6 +491,8 @@ func remoteConnection(ctx context.Context, rec *utils.VaultRecordGetResponse) *P
 		AllowFileUploads:       r.AllowFileUploads,
 		AllowFileDownloads:     r.AllowFileDownloads,
 		AllowSupplyUser:        r.AllowSupplyUser,
+		SuppressJsDialogs:      types.BoolValue(stored.SuppressJsDialogs),
+		AcceptedLanguageCodes:  stringOrNull(stored.AcceptLanguage),
 	}
 }
 
@@ -512,6 +539,8 @@ func shapeLike(remote, existing *PamConnectionModel) *PamConnectionModel {
 	out.AllowFileUploads = keepNullBool(remote.AllowFileUploads, existing.AllowFileUploads, false)
 	out.AllowFileDownloads = keepNullBool(remote.AllowFileDownloads, existing.AllowFileDownloads, false)
 	out.AllowSupplyUser = keepNullBool(remote.AllowSupplyUser, existing.AllowSupplyUser, false)
+	out.SuppressJsDialogs = keepNullBool(remote.SuppressJsDialogs, existing.SuppressJsDialogs, false)
+	out.AcceptedLanguageCodes = keepNullString(remote.AcceptedLanguageCodes, existing.AcceptedLanguageCodes)
 	out.AllowCopy = keepNullBool(remote.AllowCopy, existing.AllowCopy, true)
 	out.AllowPaste = keepNullBool(remote.AllowPaste, existing.AllowPaste, true)
 	out.DisableAudio = keepNullBool(remote.DisableAudio, existing.DisableAudio, false)
@@ -577,4 +606,45 @@ func PamSettingsFromRecord(ctx context.Context, rec *utils.VaultRecordGetRespons
 // source whose record has settings that are not stored on the record itself.
 func EmptyPamSettings() *PamSettingsModel {
 	return &PamSettingsModel{Configuration: types.StringNull()}
+}
+
+// connectionDataSourceAttributes returns the computed connection attributes of
+// the cloud data sources: the remote browser ones plus the two only cloud
+// records expose.
+func connectionDataSourceAttributes() map[string]dschema.Attribute {
+	attrs := pamremotebrowser.ConnectionDataSourceAttributes()
+	attrs["suppress_js_dialogs"] = dschema.BoolAttribute{
+		Computed:            true,
+		Description:         ConnectionSuppressJsDialogsDescription,
+		MarkdownDescription: ConnectionSuppressJsDialogsMarkdownDescription,
+	}
+	attrs["accepted_language_codes"] = dschema.StringAttribute{
+		Computed:            true,
+		Description:         ConnectionAcceptedLanguageCodesDescription,
+		MarkdownDescription: ConnectionAcceptedLanguageCodesMarkdownDescription,
+	}
+	return attrs
+}
+
+// storedConnection returns the connection stored on the record's
+// pamRemoteBrowserSettings field, for the settings the remote browser mapping
+// does not carry. It is empty when the field is missing or unreadable.
+func storedConnection(rec *utils.VaultRecordGetResponse) utils.PamRemoteBrowserSettingsFieldConnectionResponse {
+	for _, f := range rec.Fields {
+		if f.Type != "pamRemoteBrowserSettings" {
+			continue
+		}
+		var entries []utils.PamRemoteBrowserSettingsFieldResponse
+		if err := json.Unmarshal(f.Value, &entries); err == nil && len(entries) > 0 {
+			return entries[0].Connection
+		}
+	}
+	return utils.PamRemoteBrowserSettingsFieldConnectionResponse{}
+}
+
+func stringOrNull(s string) types.String {
+	if strings.TrimSpace(s) == "" {
+		return types.StringNull()
+	}
+	return types.StringValue(s)
 }

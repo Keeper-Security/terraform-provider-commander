@@ -44,6 +44,20 @@ const (
 	PamSettingsConnectionMarkdownDescription = "**Connection** settings for the PAM cloud record. Only the settings you set are sent to Commander; a setting you remove is reset to its default."
 )
 
+const (
+	ConnectionSuppressJsDialogsDescription         = "Suppress JavaScript dialogs (alert, confirm and prompt boxes) in remote browser sessions. Needs a Commander build whose pam rbi edit supports --suppress-js-dialogs."
+	ConnectionSuppressJsDialogsMarkdownDescription = "**Suppress JavaScript dialogs** (alert, confirm and prompt boxes) in remote browser sessions. Needs a Commander build whose `pam rbi edit` supports `--suppress-js-dialogs`."
+
+	ConnectionAcceptedLanguageCodesDescription         = "Accepted language codes, sent as the HTTP Accept-Language value of the remote browser, for example en-US,en;q=0.9. Needs a Commander build whose pam rbi edit supports --accepted-language-codes."
+	ConnectionAcceptedLanguageCodesMarkdownDescription = "**Accepted language codes**, sent as the HTTP `Accept-Language` value of the remote browser, for example `en-US,en;q=0.9`. Needs a Commander build whose `pam rbi edit` supports `--accepted-language-codes`."
+)
+
+// pam rbi edit flags for the connection settings only cloud records expose.
+const (
+	FlagSuppressJsDialogs     = "--suppress-js-dialogs"
+	FlagAcceptedLanguageCodes = "--accepted-language-codes"
+)
+
 // Commander CLI record field flags for pamCloudResource record type.
 const (
 	FlagURL               = "f.rbiUrl"

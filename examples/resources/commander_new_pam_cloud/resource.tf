@@ -38,6 +38,9 @@ resource "commander_new_pam_cloud" "full_fields" {
       allow_copy                = true
       allow_paste               = false
       clipboard_data_size_limit = "10MB"
+
+      suppress_js_dialogs     = true             # suppress JavaScript alert/confirm/prompt dialogs
+      accepted_language_codes = "en-US,en;q=0.9" # HTTP Accept-Language value
     }
 
     jit {
